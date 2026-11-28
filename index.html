@@ -426,7 +426,33 @@
           </div>
         </div>
 
-        <!-- 2. 알람 & 알림 설정 -->
+        <!-- 2. 💾 데이터 백업 & 복원 (JSON 내보내기 / 불러오기) -->
+        <div class="rounded-[22px] bg-white dark:bg-slate-900 p-4 border border-slate-200/70 dark:border-slate-800 shadow-soft dark:shadow-cardDark space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">💾 데이터 백업 & 복원</h3>
+              <p class="text-[11px] font-medium text-slate-400 mt-1 leading-relaxed">냉장고 식재료·사진·장보기·활동 기록·설정을 JSON 파일 하나로 저장하고, 새 폰이나 다른 브라우저에서 그대로 되살려요.</p>
+            </div>
+            <span id="storageEngineLabel" class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 whitespace-nowrap">IndexedDB</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="exportBackupJson()" aria-label="백업 파일 저장"
+              class="rounded-2xl bg-emerald-500 hover:bg-emerald-600 active:scale-95 py-3 text-xs font-extrabold text-white shadow-sm shadow-emerald-500/20 transition flex items-center justify-center gap-1.5">
+              <span>📤</span><span class="truncate">백업 저장</span>
+            </button>
+            <label aria-label="백업 파일 불러오기"
+              class="rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 active:scale-95 py-3 text-xs font-extrabold text-emerald-700 dark:text-emerald-300 transition flex items-center justify-center gap-1.5 cursor-pointer">
+              <span>📥</span><span class="truncate">불러오기</span>
+              <input type="file" id="importJsonInput" accept="application/json,.json" onchange="importBackupJson(event)" class="hidden" />
+            </label>
+          </div>
+          <div class="flex items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 px-3 py-2 text-[10.5px] font-semibold text-slate-500 dark:text-slate-400">
+            <span id="lastBackupLabel" class="truncate">마지막 백업: 아직 없음</span>
+            <span id="backupDataSummary" class="shrink-0">식재료 0 · 장보기 0</span>
+          </div>
+        </div>
+
+        <!-- 3. 알람 & 알림 설정 -->
         <div class="rounded-[22px] bg-white dark:bg-slate-900 p-4 border border-slate-200/70 dark:border-slate-800 shadow-soft dark:shadow-cardDark space-y-3.5">
           <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">🔔 유통기한 알람 설정</h3>
 
@@ -488,7 +514,7 @@
           </button>
         </div>
 
-        <!-- 3. 최근 소비/폐기 활동 타임라인 -->
+        <!-- 4. 최근 소비/폐기 활동 타임라인 -->
         <div class="rounded-[22px] bg-white dark:bg-slate-900 p-4 border border-slate-200/70 dark:border-slate-800 shadow-soft dark:shadow-cardDark">
           <div class="flex items-center justify-between mb-2.5">
             <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">🕒 최근 냉장고 활동 기록</h3>
@@ -497,21 +523,11 @@
           <div id="historyList" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
         </div>
 
-        <!-- 4. 데이터 백업 / 복원 / PWA 설치 -->
+        <!-- 5. 데이터 관리 & PWA 설치 -->
         <div class="rounded-[22px] bg-white dark:bg-slate-900 p-4 border border-slate-200/70 dark:border-slate-800 shadow-soft dark:shadow-cardDark space-y-2.5">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">💾 데이터 관리 & 앱 설치</h3>
-            <span id="storageEngineLabel" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500">IndexedDB</span>
-          </div>
+          <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">🧹 데이터 관리 & 앱 설치</h3>
           <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="exportBackupJson()" class="rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 py-3 text-xs font-bold text-slate-700 dark:text-slate-200 transition">
-              📤 JSON 백업 저장
-            </button>
-            <label class="rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 py-3 text-xs font-bold text-slate-700 dark:text-slate-200 transition text-center cursor-pointer">
-              📥 JSON 복원 열기
-              <input type="file" id="importJsonInput" accept="application/json,.json" onchange="importBackupJson(event)" class="hidden" />
-            </label>
-            <button type="button" onclick="confirmRestoreSamples()" class="rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 active:scale-95 py-3 text-xs font-bold text-emerald-700 dark:text-emerald-300 transition">
+            <button type="button" onclick="confirmRestoreSamples()" class="rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 py-3 text-xs font-bold text-slate-700 dark:text-slate-200 transition">
               🛒 자취 예시 채우기
             </button>
             <button type="button" onclick="confirmResetAll()" class="rounded-2xl bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 active:scale-95 py-3 text-xs font-bold text-rose-600 dark:text-rose-400 transition">
@@ -1543,7 +1559,7 @@
 
     async function loadAllData() {
       await initStorageEngine();
-      document.getElementById('storageEngineLabel').textContent = usingIndexedDB ? 'IndexedDB (사진 최적화)' : 'LocalStorage';
+      document.getElementById('storageEngineLabel').textContent = usingIndexedDB ? 'IndexedDB' : 'LocalStorage';
 
       const [items, shopping, history, settings, meta] = await Promise.all([
         dbGet('items'), dbGet('shopping'), dbGet('history'), dbGet('settings'), dbGet('meta')
@@ -3101,6 +3117,8 @@
           `;
         }).join('');
       }
+
+      renderBackupCard();
     }
 
     function updateToggleUI(id, on) {
@@ -3169,49 +3187,218 @@
     /* =========================================================================
        18. 백업 / 복원 / 초기화 / 샘플 관리
        ========================================================================= */
-    function exportBackupJson() {
-      const dump = {
-        app: 'FreshRoom',
-        version: 1,
-        exportedAt: new Date().toISOString(),
-        items: state.items,
-        shopping: state.shopping,
-        history: state.history,
-        settings: state.settings
+    const BACKUP_APP_ID = 'FreshRoom';
+    const BACKUP_FORMAT = 'freshroom-backup';
+    const BACKUP_VERSION = 2;
+    const BACKUP_MAX_BYTES = 40 * 1024 * 1024; // 40MB
+    const FRESHROOM_LS_PREFIX = 'freshroom_';
+
+    // 프레시룸이 localStorage에 남긴 모든 키(freshroom_*)를 그대로 모은다
+    function collectFreshroomLocalStorage() {
+      const dump = {};
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (!key || key.indexOf(FRESHROOM_LS_PREFIX) !== 0) continue;
+          const raw = localStorage.getItem(key);
+          try { dump[key] = JSON.parse(raw); } catch (e) { dump[key] = raw; }
+        }
+      } catch (e) { /* localStorage 접근 불가 시 빈 객체 */ }
+      return dump;
+    }
+
+    function formatBackupStamp(iso) {
+      const d = iso ? new Date(iso) : null;
+      if (!d || isNaN(d.getTime())) return null;
+      const p = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    }
+
+    function renderBackupCard() {
+      const lastEl = document.getElementById('lastBackupLabel');
+      const sumEl = document.getElementById('backupDataSummary');
+      if (sumEl) {
+        sumEl.textContent = `식재료 ${state.items.length} · 장보기 ${state.shopping.length}`;
+      }
+      if (!lastEl) return;
+      const stamp = formatBackupStamp(state.settings.lastBackupAt);
+      lastEl.textContent = stamp ? `마지막 백업: ${stamp}` : '마지막 백업: 아직 없음';
+    }
+
+    async function exportBackupJson() {
+      try {
+        const meta = await dbGet('meta');
+        const nowIso = new Date().toISOString();
+        const data = {
+          items: state.items,
+          shopping: state.shopping,
+          history: state.history,
+          settings: state.settings,
+          meta: { initialized: true, updatedAt: Date.now(), ...(meta || {}), backedUpAt: nowIso }
+        };
+        const dump = {
+          app: BACKUP_APP_ID,
+          format: BACKUP_FORMAT,
+          version: BACKUP_VERSION,
+          exportedAt: nowIso,
+          storageEngine: usingIndexedDB ? 'IndexedDB' : 'LocalStorage',
+          counts: {
+            items: state.items.length,
+            shopping: state.shopping.length,
+            history: state.history.length
+          },
+          data,
+          localStorage: collectFreshroomLocalStorage(),
+          // 이전 버전(프레시룸 v1) 복원 코드와도 호환되도록 최상위에도 같은 데이터를 둔다
+          items: data.items,
+          shopping: data.shopping,
+          history: data.history,
+          settings: data.settings
+        };
+
+        const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `freshroom-backup-${getTodayStr()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+
+        state.settings.lastBackupAt = nowIso;
+        await persistAll();
+        renderBackupCard();
+        showSnackbar(
+          `💾 백업 저장 완료 — 식재료 ${state.items.length}개, 장보기 ${state.shopping.length}개, 기록 ${state.history.length}건`,
+          [], 3600
+        );
+      } catch (err) {
+        showSnackbar('⚠️ 백업 파일을 만들지 못했어요. 잠시 후 다시 시도해 주세요.', [], 4200);
+      }
+    }
+
+    // 파일 형식 검증: 프레시룸 백업이면 정리된 데이터를, 아니면 이유가 담긴 에러를 돌려준다
+    function validateBackupPayload(parsed) {
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('JSON 내용이 프레시룸 백업 형식이 아니에요.');
+      }
+      if (parsed.app && parsed.app !== BACKUP_APP_ID) {
+        throw new Error('다른 앱에서 만든 파일이에요.');
+      }
+      const src = (parsed.data && typeof parsed.data === 'object' && !Array.isArray(parsed.data)) ? parsed.data : parsed;
+      if (!Array.isArray(src.items)) {
+        throw new Error('백업 파일에 식재료 목록(items)이 없어요.');
+      }
+
+      const rawItems = src.items;
+      const items = rawItems.filter(it => it && typeof it === 'object' && !Array.isArray(it) && typeof it.name === 'string' && it.name.trim());
+      if (rawItems.length > 0 && items.length === 0) {
+        throw new Error('식재료 데이터 형식이 올바르지 않아요.');
+      }
+      const shopping = Array.isArray(src.shopping)
+        ? src.shopping.filter(s => s && typeof s === 'object' && typeof s.name === 'string' && s.name.trim())
+        : [];
+      const history = Array.isArray(src.history)
+        ? src.history.filter(h => h && typeof h === 'object' && typeof h.name === 'string' && h.name.trim())
+        : [];
+      const settings = (src.settings && typeof src.settings === 'object' && !Array.isArray(src.settings)) ? src.settings : null;
+      const localStorageDump = (parsed.localStorage && typeof parsed.localStorage === 'object' && !Array.isArray(parsed.localStorage)) ? parsed.localStorage : null;
+
+      return {
+        items,
+        shopping,
+        history,
+        settings,
+        localStorage: localStorageDump,
+        skipped: rawItems.length - items.length,
+        exportedAt: typeof parsed.exportedAt === 'string' ? parsed.exportedAt : null
       };
-      const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `freshroom_backup_${getTodayStr()}.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      showSnackbar('💾 사진 포함 전체 백업 파일(.json)을 저장했어요!');
+    }
+
+    // IndexedDB를 못 쓰는 브라우저에서만 localStorage 폴백본도 함께 복원한다
+    function restoreFreshroomLocalStorage(payload) {
+      if (usingIndexedDB || !payload.localStorage) return;
+      Object.entries(payload.localStorage).forEach(([key, val]) => {
+        if (key.indexOf(FRESHROOM_LS_PREFIX) !== 0) return;
+        try { localStorage.setItem(key, typeof val === 'string' ? val : JSON.stringify(val)); } catch (e) {}
+      });
     }
 
     function importBackupJson(e) {
-      const file = e.target.files && e.target.files[0];
-      e.target.value = '';
+      const input = e.target;
+      const file = input.files && input.files[0];
+      input.value = ''; // 같은 파일을 다시 골라도 동작하도록 초기화
       if (!file) return;
+
+      if (!/\.json$/i.test(file.name) && file.type !== 'application/json') {
+        showSnackbar('⚠️ JSON 파일만 불러올 수 있어요. (freshroom-backup-날짜.json)', [], 4400);
+        return;
+      }
+      if (file.size > BACKUP_MAX_BYTES) {
+        showSnackbar('⚠️ 파일이 너무 커요(최대 40MB). 프레시룸에서 저장한 백업 파일을 선택해 주세요.', [], 4600);
+        return;
+      }
+
       const reader = new FileReader();
+      reader.onerror = () => showSnackbar('⚠️ 파일을 읽지 못했어요. 다시 시도해 주세요.', [], 4200);
       reader.onload = async (ev) => {
+        let payload;
         try {
-          const parsed = JSON.parse(ev.target.result);
-          if (!Array.isArray(parsed.items)) throw new Error('올바른 프레시룸 백업 파일이 아닙니다.');
-          state.items = parsed.items;
-          state.shopping = Array.isArray(parsed.shopping) ? parsed.shopping : [];
-          state.history = Array.isArray(parsed.history) ? parsed.history : [];
-          if (parsed.settings) state.settings = { ...state.settings, ...parsed.settings };
-          state.settings.isDemoMode = false;
-          await persistAll();
-          applyTheme();
-          renderActiveTab();
-          showSnackbar(`📥 식재료 ${state.items.length}개 데이터를 완벽하게 복원했어요!`);
+          const text = String(ev.target.result || '').replace(/^\uFEFF/, '');
+          payload = validateBackupPayload(JSON.parse(text));
         } catch (err) {
-          showSnackbar('⚠️ 백업 파일을 읽을 수 없어요. JSON 형식을 확인해 주세요.');
+          const reason = (err && err.message) ? err.message : 'JSON 형식을 확인해 주세요.';
+          showSnackbar(`⚠️ 복원할 수 없는 파일이에요 — ${reason}`, [], 4800);
+          return;
         }
+
+        // 복원 전 상태를 기억해 두고, 스낵바에서 바로 되돌릴 수 있게 한다
+        const prev = {
+          items: state.items,
+          shopping: state.shopping,
+          history: state.history,
+          settings: { ...state.settings }
+        };
+
+        state.items = payload.items;
+        state.shopping = payload.shopping;
+        state.history = payload.history;
+        if (payload.settings) state.settings = { ...state.settings, ...payload.settings };
+        state.settings.isDemoMode = false;
+        if (!state.settings.lastBackupAt && payload.exportedAt) state.settings.lastBackupAt = payload.exportedAt;
+
+        try {
+          await persistAll();
+          restoreFreshroomLocalStorage(payload);
+        } catch (err) {
+          showSnackbar('⚠️ 기기 저장 공간이 부족해 복원을 마치지 못했어요.', [], 4600);
+          return;
+        }
+
+        applyTheme();
+        renderActiveTab();
+        renderBackupCard();
+
+        const skipped = payload.skipped > 0 ? ` (형식이 달라 ${payload.skipped}개 제외)` : '';
+        showSnackbar(
+          `📥 복원 완료 — 식재료 ${state.items.length}개 · 장보기 ${state.shopping.length}개 · 기록 ${state.history.length}건${skipped}`,
+          [{
+            label: '되돌리기',
+            onClick: async () => {
+              state.items = prev.items;
+              state.shopping = prev.shopping;
+              state.history = prev.history;
+              state.settings = prev.settings;
+              await persistAll();
+              applyTheme();
+              renderActiveTab();
+              renderBackupCard();
+              showSnackbar('↩️ 복원 전 데이터로 되돌렸어요.');
+            }
+          }],
+          6000
+        );
       };
       reader.readAsText(file);
     }
@@ -3330,6 +3517,7 @@
       initFormHelpers();
       await loadAllData();
       renderActiveTab();
+      renderBackupCard();
 
       // 실행 시 D-3 이내 임박/만료 식재료 자동 감지 및 알람 팝업 띄우기
       const urgent = getUrgentAndExpiredItems();
