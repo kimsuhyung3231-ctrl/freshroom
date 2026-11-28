@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
@@ -7,8 +7,27 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="프레시룸" />
-  <meta name="theme-color" content="#10b981" />
+  <meta name="theme-color" id="metaThemeColor" content="#10b981" />
   <title>프레시룸 (FreshRoom) — 원룸 냉장고 유통기한 매니저</title>
+
+  <!-- 렌더링 전 즉시 저장된 다크/라이트 테마 적용 (화면 깜빡임 방지) -->
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem('freshroom_v2_settings');
+        var mode = 'system';
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && parsed.themeMode) mode = parsed.themeMode;
+        }
+        var isDark = mode === 'dark' || (mode === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        var resolved = isDark ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', resolved);
+        var meta = document.getElementById('metaThemeColor');
+        if (meta) meta.setAttribute('content', isDark ? '#0f1419' : '#10b981');
+      } catch (e) {}
+    })();
+  </script>
 
   <!-- Pretendard Korean Font -->
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
@@ -21,19 +40,8 @@
           fontFamily: {
             sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'Apple SD Gothic Neo', 'Malgun Gothic', 'sans-serif'],
           },
-          colors: {
-            mint: {
-              50: '#ecfdf5',
-              100: '#d1fae5',
-              500: '#10b981',
-              600: '#059669',
-              700: '#047857',
-            }
-          },
           boxShadow: {
-            card: '0 2px 12px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.03)',
             fab: '0 8px 24px rgba(16, 185, 129, 0.42)',
-            sheet: '0 -10px 35px rgba(15, 23, 42, 0.16)',
           }
         }
       }
@@ -42,7 +50,116 @@
 
   <style>
     /* =========================================================================
-       ANDROID MOBILE TOUCH & CLICK RESPONSIVENESS CORE CSS
+       1. 시맨틱 라이트 / 다크 테마 CSS 변수 시스템
+       ========================================================================= */
+    :root {
+      color-scheme: light;
+      --bg-outer: #e2e8f0;
+      --bg-app: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-surface-2: #f1f5f9;
+      --bg-surface-3: #e2e8f0;
+      --bg-header: rgba(255, 255, 255, 0.94);
+      --bg-nav: rgba(255, 255, 255, 0.96);
+      --bg-input: #f8fafc;
+      --bg-input-focus: #ffffff;
+
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --border-main: #e2e8f0;
+      --border-subtle: #f1f5f9;
+      --border-dashed: #cbd5e1;
+
+      --accent: #10b981;
+      --accent-strong: #059669;
+      --accent-soft: #ecfdf5;
+      --accent-soft-border: #a7f3d0;
+      --accent-soft-text: #047857;
+
+      --pill-active-bg: #0f172a;
+      --pill-active-text: #ffffff;
+
+      --sky-soft-bg: #f0f9ff;
+      --sky-soft-border: #bae6fd;
+      --sky-soft-text: #0369a1;
+
+      --indigo-soft-bg: #eef2ff;
+      --indigo-soft-border: #c7d2fe;
+      --indigo-soft-text: #4338ca;
+
+      --amber-soft-bg: #fffbeb;
+      --amber-soft-border: #fde68a;
+      --amber-soft-text: #b45309;
+
+      --rose-soft-bg: #fff1f2;
+      --rose-soft-border: #fecdd3;
+      --rose-soft-text: #e11d48;
+
+      --donut-track: #e2e8f0;
+      --toast-bg: rgba(15, 23, 42, 0.95);
+      --toast-text: #ffffff;
+      --overlay-bg: rgba(15, 23, 42, 0.56);
+      --shadow-card: 0 2px 12px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.03);
+      --shadow-sheet: 0 -10px 35px rgba(15, 23, 42, 0.18);
+    }
+
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg-outer: #080b0f;
+      --bg-app: #0f1419;
+      --bg-surface: #171e26;
+      --bg-surface-2: #1e2733;
+      --bg-surface-3: #283444;
+      --bg-header: rgba(23, 30, 38, 0.94);
+      --bg-nav: rgba(23, 30, 38, 0.96);
+      --bg-input: #1e2733;
+      --bg-input-focus: #232e3d;
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --border-main: #2a3646;
+      --border-subtle: #202a36;
+      --border-dashed: #334155;
+
+      --accent: #10b981;
+      --accent-strong: #34d399;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --accent-soft-border: rgba(16, 185, 129, 0.34);
+      --accent-soft-text: #34d399;
+
+      --pill-active-bg: #10b981;
+      --pill-active-text: #06281e;
+
+      --sky-soft-bg: rgba(14, 165, 233, 0.15);
+      --sky-soft-border: rgba(56, 189, 248, 0.32);
+      --sky-soft-text: #38bdf8;
+
+      --indigo-soft-bg: rgba(99, 102, 241, 0.16);
+      --indigo-soft-border: rgba(129, 140, 248, 0.34);
+      --indigo-soft-text: #a5b4fc;
+
+      --amber-soft-bg: rgba(245, 158, 11, 0.15);
+      --amber-soft-border: rgba(251, 191, 36, 0.34);
+      --amber-soft-text: #fbbf24;
+
+      --rose-soft-bg: rgba(244, 63, 94, 0.15);
+      --rose-soft-border: rgba(251, 113, 133, 0.35);
+      --rose-soft-text: #fb7185;
+
+      --donut-track: #263242;
+      --toast-bg: rgba(30, 39, 51, 0.98);
+      --toast-text: #f8fafc;
+      --overlay-bg: rgba(2, 6, 12, 0.74);
+      --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.34), 0 1px 3px rgba(0, 0, 0, 0.24);
+      --shadow-sheet: 0 -12px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    /* =========================================================================
+       2. 전역 리셋 & 안드로이드 터치 반응성 최적화
        ========================================================================= */
     * {
       -webkit-tap-highlight-color: transparent;
@@ -53,17 +170,18 @@
       margin: 0;
       padding: 0;
       overscroll-behavior-y: none;
-      background-color: #f1f5f9;
-      color: #0f172a;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
       font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
-    /* 300ms 더블탭 확대 지연 완전 제거 + 즉각적인 터치 피드백 */
+    /* 300ms 더블탭 지연 제거 */
     button, a, label, input, select, textarea, .tap-target {
       touch-action: manipulation;
     }
 
-    button, label[role="button"], .tap-btn {
+    button, label.tap-btn {
       cursor: pointer;
       user-select: none;
       -webkit-user-select: none;
@@ -74,17 +192,15 @@
       transform: scale(0.96);
     }
 
-    /* 안드로이드 최소 44px 터치 타겟 보장 */
     .touch-44 {
       min-height: 44px;
       min-width: 44px;
     }
 
-    /* 숨김 스크롤바 */
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-    /* 안드로이드 자동 줌 방지를 위한 입력창 기본 폰트 크기 */
+    /* 안드로이드 입력창 자동 확대 방지 */
     input[type="text"],
     input[type="number"],
     input[type="date"],
@@ -92,16 +208,188 @@
       font-size: 16px;
     }
 
-    /* 핵심 수정 1: 닫힌 모달/백드롭은 display: none + pointer-events: none 강제 */
+    /* =========================================================================
+       3. 테마 대응 시맨틱 컴포넌트 클래스
+       ========================================================================= */
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0 auto;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      transition: background-color 0.2s ease;
+    }
+
+    @media (min-width: 500px) {
+      body { background-color: var(--bg-outer); }
+      .app-shell { box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2); }
+    }
+
+    .app-header {
+      background-color: var(--bg-header);
+      border-bottom: 1px solid var(--border-main);
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      z-index: 60;
+      background-color: var(--bg-nav);
+      border-top: 1px solid var(--border-main);
+      padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+    }
+
+    .surface-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-main);
+      box-shadow: var(--shadow-card);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .surface-card-urgent {
+      background-color: var(--bg-surface);
+      border: 1.5px solid var(--amber-soft-border);
+      box-shadow: var(--shadow-card);
+    }
+
+    .surface-card-expired {
+      background-color: var(--bg-surface);
+      border: 1.5px solid var(--rose-soft-border);
+      box-shadow: var(--shadow-card);
+    }
+
+    .surface-soft {
+      background-color: var(--bg-surface-2);
+      border: 1px solid var(--border-main);
+    }
+
+    .surface-empty {
+      background-color: var(--bg-surface);
+      border: 1.5px dashed var(--border-dashed);
+    }
+
+    .surface-input {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-main);
+      color: var(--text-primary);
+    }
+
+    .surface-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .surface-input:focus {
+      background-color: var(--bg-input-focus);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+      outline: none;
+    }
+
+    .text-main { color: var(--text-primary); }
+    .text-sub { color: var(--text-secondary); }
+    .text-muted-c { color: var(--text-muted); }
+    .border-sub-c { border-color: var(--border-subtle); }
+    .border-main-c { border-color: var(--border-main); }
+
+    /* 소프트 시맨틱 버튼 & 배지 */
+    .btn-neutral {
+      background-color: var(--bg-surface-2);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-main);
+    }
+
+    .btn-pill-idle {
+      background-color: var(--bg-surface);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-main);
+    }
+
+    .btn-pill-active {
+      background-color: var(--pill-active-bg);
+      color: var(--pill-active-text);
+      border: 1px solid var(--pill-active-bg);
+    }
+
+    .btn-choice-idle {
+      background-color: var(--bg-surface);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-main);
+    }
+
+    .btn-choice-active {
+      background-color: var(--accent-soft);
+      color: var(--accent-soft-text);
+      border: 2px solid var(--accent);
+    }
+
+    .soft-emerald {
+      background-color: var(--accent-soft);
+      border: 1px solid var(--accent-soft-border);
+      color: var(--accent-soft-text);
+    }
+
+    .soft-sky {
+      background-color: var(--sky-soft-bg);
+      border: 1px solid var(--sky-soft-border);
+      color: var(--sky-soft-text);
+    }
+
+    .soft-indigo {
+      background-color: var(--indigo-soft-bg);
+      border: 1px solid var(--indigo-soft-border);
+      color: var(--indigo-soft-text);
+    }
+
+    .soft-amber {
+      background-color: var(--amber-soft-bg);
+      border: 1px solid var(--amber-soft-border);
+      color: var(--amber-soft-text);
+    }
+
+    .soft-rose {
+      background-color: var(--rose-soft-bg);
+      border: 1px solid var(--rose-soft-border);
+      color: var(--rose-soft-text);
+    }
+
+    .kpi-card-active {
+      border: 2px solid var(--accent) !important;
+      background-color: var(--bg-surface);
+    }
+
+    .nav-active {
+      color: var(--accent-strong);
+    }
+
+    .nav-idle {
+      color: var(--text-muted);
+    }
+
+    .progress-track {
+      background-color: var(--bg-surface-2);
+    }
+
+    /* =========================================================================
+       4. 모달 / 시트 / FAB / 토스트 (터치 가로막힘 0% 구조)
+       ========================================================================= */
     .modal-overlay {
       display: none;
       pointer-events: none;
       position: fixed;
       inset: 0;
       z-index: 100;
-      background: rgba(15, 23, 42, 0.56);
-      backdrop-filter: blur(3px);
-      -webkit-backdrop-filter: blur(3px);
+      background: var(--overlay-bg);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
       align-items: flex-end;
       justify-content: center;
       padding: 0;
@@ -118,7 +406,6 @@
       z-index: 120;
     }
 
-    /* 핵심 수정 3: 안드로이드 키보드 팝업 시에도 헤더·저장 푸터가 항상 보이도록 dvh + flex-column 적용 */
     .modal-sheet {
       width: 100%;
       max-width: 480px;
@@ -126,18 +413,27 @@
       max-height: 88dvh;
       display: flex;
       flex-direction: column;
-      background: #ffffff;
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      border-top: 1px solid var(--border-main);
       border-top-left-radius: 26px;
       border-top-right-radius: 26px;
       overflow: hidden;
-      box-shadow: 0 -10px 35px rgba(15, 23, 42, 0.18);
+      box-shadow: var(--shadow-sheet);
       animation: sheetSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .modal-dialog-box {
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-main);
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45);
     }
 
     .modal-sheet-header {
       flex-shrink: 0;
-      background: #ffffff;
-      border-bottom: 1px solid #f1f5f9;
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
       z-index: 2;
     }
 
@@ -150,13 +446,13 @@
 
     .modal-sheet-footer {
       flex-shrink: 0;
-      background: #ffffff;
-      border-top: 1px solid #f1f5f9;
+      background-color: var(--bg-surface);
+      border-top: 1px solid var(--border-subtle);
       padding-bottom: max(14px, env(safe-area-inset-bottom, 0px));
       z-index: 2;
     }
 
-    /* 핵심 수정 2: 안드로이드 하단 네비게이션 위로 안전하게 띄운 60x60 FAB */
+    /* 안드로이드 하단 탭바 위로 안전하게 띄운 60x60 FAB */
     .fab-add-btn {
       position: fixed;
       bottom: calc(86px + env(safe-area-inset-bottom, 0px));
@@ -178,19 +474,7 @@
       pointer-events: none !important;
     }
 
-    /* 하단 네비게이션 바 */
-    .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 100%;
-      max-width: 480px;
-      z-index: 60;
-      padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
-    }
-
-    /* 토스트/인앱 알람: 컨테이너는 항상 pointer-events: none (닫히면 display: none) */
+    /* 토스트 및 상단 인앱 푸시: 닫혀 있을 때 display: none + pointer-events: none */
     .toast-wrapper {
       display: none;
       pointer-events: none;
@@ -203,17 +487,16 @@
       z-index: 150;
     }
 
-    .toast-wrapper.is-visible {
-      display: block;
-    }
+    .toast-wrapper.is-visible { display: block; }
 
     .toast-card {
       pointer-events: none;
+      background-color: var(--toast-bg);
+      color: var(--toast-text);
+      border: 1px solid var(--border-main);
     }
 
-    .toast-card button {
-      pointer-events: auto;
-    }
+    .toast-card button { pointer-events: auto; }
 
     .inapp-push-wrapper {
       display: none;
@@ -232,29 +515,12 @@
       animation: dropDown 0.24s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    /* 데스크톱에서는 중앙 480px 프레임, 모바일에서는 Edge-to-Edge */
-    .app-shell {
-      width: 100%;
-      max-width: 480px;
-      min-height: 100vh;
-      min-height: 100dvh;
-      margin: 0 auto;
-      background-color: #f8fafc;
-      position: relative;
-      display: flex;
-      flex-direction: column;
+    .inapp-push-card {
+      background-color: var(--bg-surface);
+      border: 2px solid var(--rose-soft-border);
+      color: var(--text-primary);
     }
 
-    @media (min-width: 500px) {
-      body {
-        background-color: #e2e8f0;
-      }
-      .app-shell {
-        box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
-      }
-    }
-
-    /* 유효성 오류 강조 흔들림 애니메이션 */
     @keyframes shakeError {
       0%, 100% { transform: translateX(0); }
       25% { transform: translateX(-5px); }
@@ -262,12 +528,12 @@
     }
     .input-error {
       border-color: #ef4444 !important;
-      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2) !important;
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.28) !important;
       animation: shakeError 0.28s ease;
     }
 
     @keyframes sheetSlideUp {
-      from { transform: translateY(40px); opacity: 0.7; }
+      from { transform: translateY(36px); opacity: 0.72; }
       to { transform: translateY(0); opacity: 1; }
     }
 
@@ -278,17 +544,15 @@
 
     @keyframes pulseGentle {
       0%, 100% { transform: scale(1); }
-      50% { transform: scale(0.96); }
+      50% { transform: scale(0.95); }
     }
-    .pulse-gentle {
-      animation: pulseGentle 2s infinite;
-    }
+    .pulse-gentle { animation: pulseGentle 2s infinite; }
   </style>
 </head>
 <body>
   <div class="app-shell">
-    <!-- ==================== 상단 고정 헤더 ==================== -->
-    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 py-3">
+    <!-- ==================== 상단 고정 헤더 (다크모드 원터치 토글 포함) ==================== -->
+    <header class="app-header sticky top-0 z-30 backdrop-blur-md px-4 py-3">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-400 to-emerald-600 text-white flex items-center justify-center text-xl shadow-sm shrink-0">
@@ -296,25 +560,31 @@
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
-              <h1 class="text-[17px] font-extrabold tracking-tight text-slate-900 leading-none">프레시룸</h1>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/70">FreshRoom</span>
+              <h1 class="text-[17px] font-extrabold tracking-tight text-main leading-none">프레시룸</h1>
+              <span class="soft-emerald text-[10px] font-bold px-1.5 py-0.5 rounded-md">FreshRoom</span>
             </div>
-            <p id="headerDateText" class="text-[11px] font-medium text-slate-500 mt-1 truncate">오늘 날짜 불러오는 중...</p>
+            <p id="headerDateText" class="text-[11px] font-medium text-muted-c mt-1 truncate">오늘 날짜 불러오는 중...</p>
           </div>
         </div>
 
         <div class="flex items-center gap-1.5 shrink-0">
-          <!-- D-3 임박 알람 벨 (실시간 배지) -->
-          <button type="button" id="headerBellBtn" aria-label="임박 알람 열기"
-            class="touch-44 relative w-11 h-11 rounded-2xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-lg transition">
-            <span>🔔</span>
-            <span id="bellBadge" class="hidden absolute top-1 right-1 min-w-[20px] h-5 px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center ring-2 ring-white pulse-gentle">0</span>
+          <!-- 원터치 다크모드 / 라이트모드 전환 버튼 (알람 벨 바로 옆) -->
+          <button type="button" id="headerThemeBtn" aria-label="다크모드 전환" title="라이트/다크 모드 전환"
+            class="touch-44 btn-neutral w-11 h-11 rounded-2xl flex items-center justify-center text-lg transition">
+            <span id="headerThemeIcon">🌙</span>
           </button>
 
-          <!-- 홈 화면 설치 가이드 버튼 -->
+          <!-- D-3 임박 알람 벨 (실시간 배지) -->
+          <button type="button" id="headerBellBtn" aria-label="임박 알람 열기"
+            class="touch-44 btn-neutral relative w-11 h-11 rounded-2xl flex items-center justify-center text-lg transition">
+            <span>🔔</span>
+            <span id="bellBadge" class="hidden absolute top-1 right-1 min-w-[20px] h-5 px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center pulse-gentle">0</span>
+          </button>
+
+          <!-- 앱 설치 가이드 버튼 -->
           <button type="button" id="headerPwaBtn" aria-label="앱 설치 안내"
-            class="touch-44 px-3 h-11 rounded-2xl bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-xs font-extrabold flex items-center gap-1 transition">
-            <span>📲</span><span>앱설치</span>
+            class="touch-44 soft-emerald px-2.5 h-11 rounded-2xl text-xs font-extrabold flex items-center gap-1 transition">
+            <span>📲</span><span class="hidden sm:inline">앱설치</span>
           </button>
         </div>
       </div>
@@ -326,14 +596,14 @@
       <!-- ==================== TAB 1: 냉장고 (홈) ==================== -->
       <section id="view-fridge" class="tab-view space-y-3.5">
 
-        <!-- 1. 상단 긴급 구출 배너 (임박/만료 식재료 존재 시 노출) -->
+        <!-- 1. 상단 긴급 구출 배너 -->
         <div id="urgentBanner" class="hidden rounded-2xl bg-gradient-to-r from-rose-500 to-amber-500 p-[1.5px] shadow-sm">
-          <div class="rounded-[14.5px] bg-white px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div class="rounded-[14.5px] px-3.5 py-2.5 flex items-center justify-between gap-2" style="background-color: var(--bg-surface);">
             <button type="button" id="urgentBannerOpenBtn" class="touch-44 flex-1 flex items-center gap-2.5 text-left min-w-0">
-              <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg shrink-0">🚨</div>
+              <div class="soft-rose w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0">🚨</div>
               <div class="min-w-0">
-                <div id="urgentBannerTitle" class="text-[13px] font-extrabold text-slate-900 truncate">임박 식재료 확인 필요</div>
-                <div id="urgentBannerSub" class="text-[11px] font-medium text-slate-500 truncate mt-0.5">터치해서 바로 처리하거나 냉동하세요</div>
+                <div id="urgentBannerTitle" class="text-[13px] font-extrabold text-main truncate">임박 식재료 확인 필요</div>
+                <div id="urgentBannerSub" class="text-[11px] font-medium text-muted-c truncate mt-0.5">터치해서 바로 처리하거나 냉동하세요</div>
               </div>
             </button>
             <button type="button" id="urgentBannerFilterBtn" class="touch-44 shrink-0 px-3 rounded-xl bg-rose-500 text-white text-xs font-extrabold">
@@ -342,26 +612,26 @@
           </div>
         </div>
 
-        <!-- 2. 상단 KPI 요약 카드 3종 (전체 / 임박 / 기한 경과) -->
+        <!-- 2. 상단 KPI 요약 카드 3종 (전체 / 임박 / 만료) -->
         <div class="grid grid-cols-3 gap-2">
           <button type="button" data-kpi="ALL"
-            class="kpi-card touch-44 rounded-2xl bg-white p-3 text-left border-2 border-emerald-500 shadow-card transition">
-            <div class="text-[11px] font-bold text-slate-500">전체 식재료</div>
-            <div id="kpiAll" class="text-xl font-extrabold text-slate-900 mt-0.5 leading-tight">0</div>
+            class="kpi-card surface-card kpi-card-active touch-44 rounded-2xl p-3 text-left transition">
+            <div class="text-[11px] font-bold text-muted-c">전체 식재료</div>
+            <div id="kpiAll" class="text-xl font-extrabold text-main mt-0.5 leading-tight">0</div>
           </button>
           <button type="button" data-kpi="URGENT"
-            class="kpi-card touch-44 rounded-2xl bg-white p-3 text-left border border-slate-200 shadow-card transition">
-            <div id="kpiUrgentLabel" class="text-[11px] font-bold text-amber-600">🚨 임박(D-3)</div>
-            <div id="kpiUrgent" class="text-xl font-extrabold text-amber-600 mt-0.5 leading-tight">0</div>
+            class="kpi-card surface-card touch-44 rounded-2xl p-3 text-left transition">
+            <div id="kpiUrgentLabel" class="text-[11px] font-bold" style="color: var(--amber-soft-text);">🚨 임박(D-3)</div>
+            <div id="kpiUrgent" class="text-xl font-extrabold mt-0.5 leading-tight" style="color: var(--amber-soft-text);">0</div>
           </button>
           <button type="button" data-kpi="EXPIRED"
-            class="kpi-card touch-44 rounded-2xl bg-white p-3 text-left border border-slate-200 shadow-card transition">
-            <div class="text-[11px] font-bold text-rose-500">💀 기한 경과</div>
-            <div id="kpiExpired" class="text-xl font-extrabold text-rose-600 mt-0.5 leading-tight">0</div>
+            class="kpi-card surface-card touch-44 rounded-2xl p-3 text-left transition">
+            <div class="text-[11px] font-bold" style="color: var(--rose-soft-text);">💀 기한 경과</div>
+            <div id="kpiExpired" class="text-xl font-extrabold mt-0.5 leading-tight" style="color: var(--rose-soft-text);">0</div>
           </button>
         </div>
 
-        <!-- 3. 한 손 엄지로 바로 누르는 대형 프라이머리 추가 버튼 (안드로이드 터치 최적화) -->
+        <!-- 3. 한 손 엄지용 대형 프라이머리 추가 버튼 (높이 50px) -->
         <button type="button" id="homePrimaryAddBtn"
           class="w-full min-h-[50px] rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-extrabold text-[15px] shadow-md shadow-emerald-500/20 flex items-center justify-center gap-2 transition">
           <span class="text-xl leading-none">＋</span>
@@ -370,44 +640,46 @@
 
         <!-- 4. 보관 위치 필터 탭 (전체 / 냉장 / 냉동 / 실온) -->
         <div class="grid grid-cols-4 gap-1.5" id="storageTabs">
-          <button type="button" data-storage="ALL"
-            class="storage-tab touch-44 rounded-2xl px-2 text-xs font-extrabold bg-slate-900 text-white shadow-sm transition">
+          <button type="button" data-storage="ALL" class="storage-tab touch-44 rounded-2xl px-1.5 text-xs font-extrabold btn-pill-active transition">
             전체 <span class="tab-cnt opacity-80">0</span>
           </button>
-          <button type="button" data-storage="FRIDGE"
-            class="storage-tab touch-44 rounded-2xl px-2 text-xs font-bold bg-white text-slate-600 border border-slate-200 transition">
-            ❄️ 냉장 <span class="tab-cnt opacity-70">0</span>
+          <button type="button" data-storage="FRIDGE" class="storage-tab touch-44 rounded-2xl px-1.5 text-xs font-bold btn-pill-idle transition">
+            ❄️ 냉장 <span class="tab-cnt opacity-75">0</span>
           </button>
-          <button type="button" data-storage="FREEZER"
-            class="storage-tab touch-44 rounded-2xl px-2 text-xs font-bold bg-white text-slate-600 border border-slate-200 transition">
-            🧊 냉동 <span class="tab-cnt opacity-70">0</span>
+          <button type="button" data-storage="FREEZER" class="storage-tab touch-44 rounded-2xl px-1.5 text-xs font-bold btn-pill-idle transition">
+            🧊 냉동 <span class="tab-cnt opacity-75">0</span>
           </button>
-          <button type="button" data-storage="PANTRY"
-            class="storage-tab touch-44 rounded-2xl px-2 text-xs font-bold bg-white text-slate-600 border border-slate-200 transition">
-            🧺 실온 <span class="tab-cnt opacity-70">0</span>
+          <button type="button" data-storage="PANTRY" class="storage-tab touch-44 rounded-2xl px-1.5 text-xs font-bold btn-pill-idle transition">
+            🧺 실온 <span class="tab-cnt opacity-75">0</span>
           </button>
         </div>
 
-        <!-- 5. 검색창 + 2열 사진 갤러리 뷰 전환 버튼 -->
-        <div class="flex items-center gap-2">
-          <div class="relative flex-1">
-            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none">🔍</span>
-            <input type="text" id="fridgeSearchInput" placeholder="음식 이름, 메모 검색..."
-              class="w-full h-11 rounded-2xl bg-white border border-slate-200 pl-9 pr-10 text-sm font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
+        <!-- 5. 검색창 + 정렬 + 2열 사진 갤러리 뷰 전환 -->
+        <div class="flex items-center gap-1.5">
+          <div class="relative flex-1 min-w-0">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-muted-c text-sm pointer-events-none">🔍</span>
+            <input type="text" id="fridgeSearchInput" placeholder="음식, 메모 검색..."
+              class="surface-input w-full h-11 rounded-2xl pl-9 pr-9 text-sm font-semibold" />
             <button type="button" id="fridgeSearchClearBtn" aria-label="검색어 지우기"
-              class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slate-100 text-slate-500 text-xs font-bold flex items-center justify-center">✕</button>
+              class="hidden btn-neutral absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full text-xs font-bold flex items-center justify-center">✕</button>
           </div>
+          <select id="fridgeSortSelect" aria-label="정렬 기준"
+            class="surface-input touch-44 h-11 rounded-2xl px-2.5 text-xs font-extrabold shrink-0">
+            <option value="EXPIRY">임박순</option>
+            <option value="NEWEST">최신순</option>
+            <option value="NAME">이름순</option>
+          </select>
           <button type="button" id="viewToggleBtn" aria-label="사진 갤러리 뷰 전환"
-            class="touch-44 px-3.5 h-11 rounded-2xl bg-white border border-slate-200 text-slate-700 text-xs font-extrabold flex items-center gap-1 shrink-0 transition">
+            class="touch-44 btn-pill-idle px-3 h-11 rounded-2xl text-xs font-extrabold flex items-center gap-1 shrink-0 transition">
             <span id="viewToggleIcon">📸</span>
             <span id="viewToggleLabel">사진뷰</span>
           </button>
         </div>
 
-        <!-- 활성 KPI 필터 안내 칩 -->
-        <div id="activeFilterBar" class="hidden items-center justify-between rounded-2xl bg-slate-800 text-white px-3.5 py-2.5 text-xs">
+        <!-- 활성 KPI 필터 안내 바 -->
+        <div id="activeFilterBar" class="hidden items-center justify-between rounded-2xl px-3.5 py-2.5 text-xs" style="background-color: var(--toast-bg); color: var(--toast-text);">
           <span id="activeFilterText" class="font-bold">필터 적용 중</span>
-          <button type="button" id="resetFilterBtn" class="px-2.5 py-1 rounded-lg bg-emerald-500 text-white font-extrabold text-[11px]">전체 보기</button>
+          <button type="button" id="resetFilterBtn" class="min-h-[34px] px-3 rounded-xl bg-emerald-500 text-white font-extrabold text-[11px]">전체 보기</button>
         </div>
 
         <!-- 6. 식재료 리스트 / 2열 갤러리 컨테이너 -->
@@ -416,31 +688,31 @@
 
       <!-- ==================== TAB 2: 달력 (유통기한 캘린더) ==================== -->
       <section id="view-calendar" class="tab-view hidden space-y-3.5">
-        <div class="rounded-3xl bg-white p-4 border border-slate-200/80 shadow-card">
+        <div class="surface-card rounded-3xl p-4">
           <div class="flex items-center justify-between mb-3">
             <div class="flex items-center gap-2">
-              <h2 id="calMonthTitle" class="text-base font-extrabold text-slate-900">2026년 11월</h2>
-              <button type="button" id="calTodayBtn" class="min-h-[34px] px-2.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-extrabold">오늘</button>
+              <h2 id="calMonthTitle" class="text-base font-extrabold text-main">2026년 11월</h2>
+              <button type="button" id="calTodayBtn" class="soft-emerald min-h-[36px] px-3 rounded-xl text-xs font-extrabold">오늘</button>
             </div>
             <div class="flex items-center gap-1.5">
-              <button type="button" id="calPrevBtn" aria-label="이전 달" class="touch-44 w-11 h-11 rounded-2xl bg-slate-100 text-slate-700 font-bold text-sm flex items-center justify-center">◀</button>
-              <button type="button" id="calNextBtn" aria-label="다음 달" class="touch-44 w-11 h-11 rounded-2xl bg-slate-100 text-slate-700 font-bold text-sm flex items-center justify-center">▶</button>
+              <button type="button" id="calPrevBtn" aria-label="이전 달" class="touch-44 btn-neutral w-11 h-11 rounded-2xl font-bold text-sm flex items-center justify-center">◀</button>
+              <button type="button" id="calNextBtn" aria-label="다음 달" class="touch-44 btn-neutral w-11 h-11 rounded-2xl font-bold text-sm flex items-center justify-center">▶</button>
             </div>
           </div>
 
           <div class="grid grid-cols-7 gap-1 text-center text-xs font-bold mb-1.5">
-            <div class="text-rose-500 py-1">일</div>
-            <div class="text-slate-500 py-1">월</div>
-            <div class="text-slate-500 py-1">화</div>
-            <div class="text-slate-500 py-1">수</div>
-            <div class="text-slate-500 py-1">목</div>
-            <div class="text-slate-500 py-1">금</div>
-            <div class="text-sky-500 py-1">토</div>
+            <div class="py-1" style="color: var(--rose-soft-text);">일</div>
+            <div class="text-muted-c py-1">월</div>
+            <div class="text-muted-c py-1">화</div>
+            <div class="text-muted-c py-1">수</div>
+            <div class="text-muted-c py-1">목</div>
+            <div class="text-muted-c py-1">금</div>
+            <div class="py-1" style="color: var(--sky-soft-text);">토</div>
           </div>
 
           <div id="calGrid" class="grid grid-cols-7 gap-1"></div>
 
-          <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-center gap-4 text-[11px] font-semibold text-slate-500">
+          <div class="mt-3 pt-2.5 border-t border-sub-c flex items-center justify-center gap-4 text-[11px] font-semibold text-muted-c">
             <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>만료/오늘</span>
             <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>임박</span>
             <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>여유</span>
@@ -448,12 +720,10 @@
         </div>
 
         <!-- 선택 날짜 상세 카드 -->
-        <div class="rounded-3xl bg-white p-4 border border-slate-200/80 shadow-card space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <h3 id="calSelectedTitle" class="text-sm font-extrabold text-slate-900">선택한 날짜</h3>
-              <p id="calSelectedSub" class="text-xs text-slate-500 mt-0.5">만료 예정 식재료</p>
-            </div>
+        <div class="surface-card rounded-3xl p-4 space-y-3">
+          <div>
+            <h3 id="calSelectedTitle" class="text-sm font-extrabold text-main">선택한 날짜</h3>
+            <p id="calSelectedSub" class="text-xs text-muted-c mt-0.5">만료 예정 식재료</p>
           </div>
 
           <button type="button" id="calAddForDateBtn"
@@ -467,7 +737,7 @@
 
       <!-- ==================== TAB 3: 냉털 레시피 ==================== -->
       <section id="view-recipes" class="tab-view hidden space-y-3.5">
-        <div class="rounded-3xl bg-gradient-to-br from-emerald-500 to-teal-600 p-4 text-white shadow-card">
+        <div class="rounded-3xl bg-gradient-to-br from-emerald-500 to-teal-600 p-4 text-white shadow-md">
           <div class="flex items-start justify-between gap-2">
             <div>
               <span class="inline-block rounded-lg bg-white/20 px-2 py-0.5 text-[11px] font-bold">🍳 자취 1인분 냉털 매칭</span>
@@ -479,10 +749,10 @@
         </div>
 
         <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="recipeFilterRow">
-          <button type="button" data-rfilter="URGENT" class="rfilter-btn touch-44 shrink-0 px-3.5 rounded-2xl text-xs font-extrabold bg-slate-900 text-white">🔥 임박 구출순</button>
-          <button type="button" data-rfilter="READY" class="rfilter-btn touch-44 shrink-0 px-3.5 rounded-2xl text-xs font-bold bg-white text-slate-600 border border-slate-200">✅ 보유 50%+</button>
-          <button type="button" data-rfilter="QUICK" class="rfilter-btn touch-44 shrink-0 px-3.5 rounded-2xl text-xs font-bold bg-white text-slate-600 border border-slate-200">⚡ 10분 컷</button>
-          <button type="button" data-rfilter="ALL" class="rfilter-btn touch-44 shrink-0 px-3.5 rounded-2xl text-xs font-bold bg-white text-slate-600 border border-slate-200">📖 전체 22종</button>
+          <button type="button" data-rfilter="URGENT" class="rfilter-btn touch-44 shrink-0 px-3.5 rounded-2xl text-xs font-extrabold btn-pill-active">🔥 임박 구출순</button>
+          <button type="button" data-rfilter="READY" class="rfilter-btn touch-44 shrink-0 px-3.5 rounded-2xl text-xs font-bold btn-pill-idle">✅ 보유 50%+</button>
+          <button type="button" data-rfilter="QUICK" class="rfilter-btn touch-44 shrink-0 px-3.5 rounded-2xl text-xs font-bold btn-pill-idle">⚡ 10분 컷</button>
+          <button type="button" data-rfilter="ALL" class="rfilter-btn touch-44 shrink-0 px-3.5 rounded-2xl text-xs font-bold btn-pill-idle">📖 전체 22종</button>
         </div>
 
         <div id="recipeList" class="space-y-2.5"></div>
@@ -490,15 +760,15 @@
 
       <!-- ==================== TAB 4: 장보기 ==================== -->
       <section id="view-shopping" class="tab-view hidden space-y-3.5">
-        <div class="rounded-3xl bg-white p-4 border border-slate-200/80 shadow-card space-y-3">
+        <div class="surface-card rounded-3xl p-4 space-y-3">
           <div class="flex items-center justify-between">
-            <h2 class="text-sm font-extrabold text-slate-900">🛒 스마트 장보기 메모</h2>
-            <span id="shopCountLabel" class="text-xs font-bold text-emerald-600">0개 대기</span>
+            <h2 class="text-sm font-extrabold text-main">🛒 스마트 장보기 메모</h2>
+            <span id="shopCountLabel" class="text-xs font-bold" style="color: var(--accent-soft-text);">0개 대기</span>
           </div>
 
           <div class="flex gap-2">
             <input type="text" id="shopItemInput" placeholder="살 식재료 입력 (예: 우유, 대파)"
-              class="flex-1 min-h-[48px] rounded-2xl bg-slate-50 border border-slate-200 px-3.5 text-sm font-semibold text-slate-900 focus:bg-white focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
+              class="surface-input flex-1 min-h-[48px] rounded-2xl px-3.5 text-sm font-semibold" />
             <button type="button" id="shopAddBtn"
               class="min-h-[48px] px-4 rounded-2xl bg-emerald-500 text-white text-sm font-extrabold shrink-0 shadow-sm">
               ＋ 추가
@@ -506,12 +776,12 @@
           </div>
 
           <div>
-            <div class="text-[11px] font-bold text-slate-400 mb-1.5">⚡ 원터치 추천 담기</div>
+            <div class="text-[11px] font-bold text-muted-c mb-1.5">⚡ 원터치 추천 담기</div>
             <div id="shopQuickChips" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
           </div>
         </div>
 
-        <!-- 체크된 항목 일괄 냉장고 입고 바 -->
+        <!-- 체크 항목 일괄 냉장고 입고 바 -->
         <div id="shopBulkBar" class="hidden rounded-3xl bg-gradient-to-r from-emerald-500 to-teal-600 p-4 text-white shadow-md space-y-2.5">
           <div>
             <div id="shopBulkTitle" class="text-sm font-extrabold">체크한 0개 식재료 입고 준비 완료!</div>
@@ -526,123 +796,148 @@
         <div id="shopListContainer" class="space-y-2"></div>
       </section>
 
-      <!-- ==================== TAB 5: 리포트 & 설정 ==================== -->
+      <!-- ==================== TAB 5: 리포트 & 설정 (다크모드 설정 포함) ==================== -->
       <section id="view-report" class="tab-view hidden space-y-3.5">
         <!-- 1. 완식률 & 식비 방어 리포트 -->
-        <div class="rounded-3xl bg-white p-4 border border-slate-200/80 shadow-card">
+        <div class="surface-card rounded-3xl p-4">
           <div class="flex items-center justify-between mb-3.5">
             <div>
-              <h2 class="text-sm font-extrabold text-slate-900">📊 식비 방어 & 완식 리포트</h2>
-              <p class="text-xs text-slate-500 mt-0.5">버리지 않고 알뜰하게 먹은 기록이에요</p>
+              <h2 class="text-sm font-extrabold text-main">📊 식비 방어 & 완식 리포트</h2>
+              <p class="text-xs text-muted-c mt-0.5">버리지 않고 알뜰하게 먹은 기록이에요</p>
             </div>
-            <span id="reportGradeBadge" class="px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-extrabold">🏆 완식왕</span>
+            <span id="reportGradeBadge" class="soft-emerald px-2.5 py-1 rounded-xl text-xs font-extrabold">🏆 완식왕</span>
           </div>
 
           <div class="flex items-center gap-4">
             <div class="relative w-28 h-28 shrink-0 flex items-center justify-center">
               <svg class="w-full h-full -rotate-90" viewBox="0 0 100 100">
-                <circle cx="50" cy="50" r="40" fill="none" stroke="#f1f5f9" stroke-width="11" />
+                <circle cx="50" cy="50" r="40" fill="none" stroke="var(--donut-track)" stroke-width="11" />
                 <circle id="donutArc" cx="50" cy="50" r="40" fill="none" stroke="#10b981" stroke-width="11" stroke-linecap="round"
                   stroke-dasharray="251.33" stroke-dashoffset="251.33" style="transition: stroke-dashoffset 0.6s ease;" />
               </svg>
               <div class="absolute inset-0 flex flex-col items-center justify-center">
-                <span id="donutRateText" class="text-xl font-extrabold text-slate-900 leading-none">100%</span>
-                <span class="text-[10px] font-bold text-slate-400 mt-1">완식률</span>
+                <span id="donutRateText" class="text-xl font-extrabold text-main leading-none">100%</span>
+                <span class="text-[10px] font-bold text-muted-c mt-1">완식률</span>
               </div>
             </div>
 
             <div class="flex-1 space-y-2">
-              <div class="rounded-2xl bg-emerald-50 border border-emerald-200/70 p-2.5">
-                <div class="text-[11px] font-bold text-emerald-700">💰 아낀 식비 (먹음)</div>
+              <div class="soft-emerald rounded-2xl p-2.5">
+                <div class="text-[11px] font-bold">💰 아낀 식비 (먹음)</div>
                 <div class="flex items-baseline justify-between mt-0.5">
-                  <span id="reportSavedAmt" class="text-base font-extrabold text-emerald-700">0원</span>
-                  <span id="reportConsumedCnt" class="text-xs font-bold text-emerald-600">0건</span>
+                  <span id="reportSavedAmt" class="text-base font-extrabold">0원</span>
+                  <span id="reportConsumedCnt" class="text-xs font-bold opacity-85">0건</span>
                 </div>
               </div>
-              <div class="rounded-2xl bg-rose-50 border border-rose-200/70 p-2.5">
-                <div class="text-[11px] font-bold text-rose-600">💸 버린 식비 (폐기)</div>
+              <div class="soft-rose rounded-2xl p-2.5">
+                <div class="text-[11px] font-bold">💸 버린 식비 (폐기)</div>
                 <div class="flex items-baseline justify-between mt-0.5">
-                  <span id="reportWastedAmt" class="text-base font-extrabold text-rose-600">0원</span>
-                  <span id="reportWastedCnt" class="text-xs font-bold text-rose-500">0건</span>
+                  <span id="reportWastedAmt" class="text-base font-extrabold">0원</span>
+                  <span id="reportWastedCnt" class="text-xs font-bold opacity-85">0건</span>
                 </div>
               </div>
             </div>
           </div>
 
-          <div id="reportZoneBars" class="mt-4 pt-3.5 border-t border-slate-100 space-y-2"></div>
+          <div id="reportZoneBars" class="mt-4 pt-3.5 border-t border-sub-c space-y-2"></div>
         </div>
 
-        <!-- 2. 알람 설정 -->
-        <div class="rounded-3xl bg-white p-4 border border-slate-200/80 shadow-card space-y-4">
-          <h3 class="text-sm font-extrabold text-slate-900">🔔 D-Day 임박 알람 설정</h3>
+        <!-- 2. 🎨 화면 테마 설정 (시스템 자동 / 라이트 / 다크) -->
+        <div class="surface-card rounded-3xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-extrabold text-main">🎨 화면 테마 (다크모드)</h3>
+              <p class="text-[11px] text-muted-c mt-0.5">상단 🌙/☀️ 버튼으로도 언제든 바로 전환돼요</p>
+            </div>
+            <span id="currentThemeLabel" class="soft-emerald px-2 py-0.5 rounded-lg text-[11px] font-extrabold">라이트</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2" id="themeModeGroup">
+            <button type="button" data-theme-mode="system"
+              class="theme-mode-btn touch-44 rounded-2xl text-xs font-extrabold flex flex-col items-center justify-center py-2 gap-0.5 btn-choice-idle">
+              <span class="text-base">📱</span><span>시스템 자동</span>
+            </button>
+            <button type="button" data-theme-mode="light"
+              class="theme-mode-btn touch-44 rounded-2xl text-xs font-extrabold flex flex-col items-center justify-center py-2 gap-0.5 btn-choice-idle">
+              <span class="text-base">☀️</span><span>라이트</span>
+            </button>
+            <button type="button" data-theme-mode="dark"
+              class="theme-mode-btn touch-44 rounded-2xl text-xs font-extrabold flex flex-col items-center justify-center py-2 gap-0.5 btn-choice-idle">
+              <span class="text-base">🌙</span><span>다크</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. 🔔 D-Day 임박 알람 설정 -->
+        <div class="surface-card rounded-3xl p-4 space-y-4">
+          <h3 class="text-sm font-extrabold text-main">🔔 D-Day 임박 알람 설정</h3>
 
           <div>
             <div class="flex items-center justify-between text-xs mb-2">
-              <span class="font-bold text-slate-700">임박 알람 기준일</span>
-              <span id="settingThresholdText" class="font-extrabold text-emerald-600">D-3일 전부터</span>
+              <span class="font-bold text-sub">임박 알람 기준일</span>
+              <span id="settingThresholdText" class="font-extrabold" style="color: var(--accent-soft-text);">D-3일 전부터</span>
             </div>
             <div class="grid grid-cols-7 gap-1" id="thresholdBtnGroup">
-              <button type="button" data-th="1" class="th-btn touch-44 rounded-xl text-xs font-bold border">D-1</button>
-              <button type="button" data-th="2" class="th-btn touch-44 rounded-xl text-xs font-bold border">D-2</button>
-              <button type="button" data-th="3" class="th-btn touch-44 rounded-xl text-xs font-bold border">D-3</button>
-              <button type="button" data-th="4" class="th-btn touch-44 rounded-xl text-xs font-bold border">D-4</button>
-              <button type="button" data-th="5" class="th-btn touch-44 rounded-xl text-xs font-bold border">D-5</button>
-              <button type="button" data-th="6" class="th-btn touch-44 rounded-xl text-xs font-bold border">D-6</button>
-              <button type="button" data-th="7" class="th-btn touch-44 rounded-xl text-xs font-bold border">D-7</button>
+              <button type="button" data-th="1" class="th-btn touch-44 rounded-xl text-xs font-bold">D-1</button>
+              <button type="button" data-th="2" class="th-btn touch-44 rounded-xl text-xs font-bold">D-2</button>
+              <button type="button" data-th="3" class="th-btn touch-44 rounded-xl text-xs font-bold">D-3</button>
+              <button type="button" data-th="4" class="th-btn touch-44 rounded-xl text-xs font-bold">D-4</button>
+              <button type="button" data-th="5" class="th-btn touch-44 rounded-xl text-xs font-bold">D-5</button>
+              <button type="button" data-th="6" class="th-btn touch-44 rounded-xl text-xs font-bold">D-6</button>
+              <button type="button" data-th="7" class="th-btn touch-44 rounded-xl text-xs font-bold">D-7</button>
             </div>
           </div>
 
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <div>
-              <div class="text-xs font-bold text-slate-800">브라우저 푸시 알림</div>
-              <div id="pushStatusText" class="text-[11px] text-slate-500">임박 시 기기 알림으로 안내해요</div>
+              <div class="text-xs font-bold text-main">브라우저 푸시 알림</div>
+              <div id="pushStatusText" class="text-[11px] text-muted-c">임박 시 기기 알림으로 안내해요</div>
             </div>
             <button type="button" id="pushToggleBtn" aria-label="브라우저 알림 토글"
-              class="touch-44 px-3 rounded-2xl text-xs font-extrabold border transition">OFF</button>
+              class="touch-44 px-4 rounded-2xl text-xs font-extrabold transition shrink-0">OFF</button>
           </div>
 
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <div>
-              <div class="text-xs font-bold text-slate-800">부드러운 차임벨 효과음</div>
-              <div class="text-[11px] text-slate-500">알람 및 완식 시 Web Audio 소리 재생</div>
+              <div class="text-xs font-bold text-main">부드러운 차임벨 효과음</div>
+              <div class="text-[11px] text-muted-c">알람 및 완식 시 Web Audio 소리 재생</div>
             </div>
             <button type="button" id="soundToggleBtn" aria-label="효과음 토글"
-              class="touch-44 px-3 rounded-2xl text-xs font-extrabold border transition">ON</button>
+              class="touch-44 px-4 rounded-2xl text-xs font-extrabold transition shrink-0">ON</button>
           </div>
 
           <button type="button" id="testAlarmBtn"
-            class="w-full min-h-[48px] rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-sm font-extrabold flex items-center justify-center gap-1.5">
+            class="soft-amber w-full min-h-[48px] rounded-2xl text-sm font-extrabold flex items-center justify-center gap-1.5">
             <span>🔔</span><span>알람 테스트 (팝업 + 소리 + 알림)</span>
           </button>
         </div>
 
-        <!-- 3. 최근 소비/폐기 활동 기록 -->
-        <div class="rounded-3xl bg-white p-4 border border-slate-200/80 shadow-card">
+        <!-- 4. 최근 소비/폐기 활동 기록 -->
+        <div class="surface-card rounded-3xl p-4">
           <div class="flex items-center justify-between mb-2.5">
-            <h3 class="text-sm font-extrabold text-slate-900">🕒 최근 처리 기록</h3>
-            <span id="historyCountText" class="text-xs font-bold text-slate-400">0건</span>
+            <h3 class="text-sm font-extrabold text-main">🕒 최근 처리 기록</h3>
+            <span id="historyCountText" class="text-xs font-bold text-muted-c">0건</span>
           </div>
           <div id="historyContainer" class="space-y-2 max-h-56 overflow-y-auto"></div>
         </div>
 
-        <!-- 4. 백업 / 복원 / 초기화 -->
-        <div class="rounded-3xl bg-white p-4 border border-slate-200/80 shadow-card space-y-2.5">
+        <!-- 5. 백업 / 복원 / 초기화 -->
+        <div class="surface-card rounded-3xl p-4 space-y-2.5">
           <div class="flex items-center justify-between">
-            <h3 class="text-sm font-extrabold text-slate-900">💾 데이터 백업 & 복원 (사진 포함)</h3>
-            <span id="photoStoreBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-500">저장 준비</span>
+            <h3 class="text-sm font-extrabold text-main">💾 데이터 백업 & 복원 (사진 포함)</h3>
+            <span id="photoStoreBadge" class="btn-neutral text-[10px] font-bold px-2 py-0.5 rounded-md">저장 준비</span>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <button type="button" id="exportJsonBtn" class="min-h-[46px] rounded-2xl bg-slate-100 text-slate-800 text-xs font-extrabold">
+            <button type="button" id="exportJsonBtn" class="btn-neutral min-h-[46px] rounded-2xl text-xs font-extrabold">
               📤 JSON 백업 저장
             </button>
-            <label for="importJsonInput" class="tap-btn min-h-[46px] rounded-2xl bg-slate-100 text-slate-800 text-xs font-extrabold flex items-center justify-center">
+            <label for="importJsonInput" class="tap-btn btn-neutral min-h-[46px] rounded-2xl text-xs font-extrabold flex items-center justify-center">
               📥 JSON 복원 열기
             </label>
             <input type="file" id="importJsonInput" accept="application/json,.json" class="sr-only" />
-            <button type="button" id="loadSampleBtn" class="min-h-[46px] rounded-2xl bg-emerald-50 text-emerald-700 text-xs font-extrabold">
+            <button type="button" id="loadSampleBtn" class="soft-emerald min-h-[46px] rounded-2xl text-xs font-extrabold">
               🛒 샘플 4종 채우기
             </button>
-            <button type="button" id="resetAllBtn" class="min-h-[46px] rounded-2xl bg-rose-50 text-rose-600 text-xs font-extrabold">
+            <button type="button" id="resetAllBtn" class="soft-rose min-h-[46px] rounded-2xl text-xs font-extrabold">
               🧹 전체 초기화
             </button>
           </div>
@@ -650,33 +945,33 @@
       </section>
     </main>
 
-    <!-- ==================== 우측 하단 플로팅 + FAB (안드로이드 60x60 터치 최적화) ==================== -->
+    <!-- ==================== 우측 하단 플로팅 + FAB (60x60 안드로이드 터치 최적화) ==================== -->
     <button type="button" id="fabAddBtn" aria-label="식재료 추가"
       class="fab-add-btn bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-fab text-3xl font-bold leading-none">
       ＋
     </button>
 
     <!-- ==================== 하단 고정 5탭 내비게이션 ==================== -->
-    <nav class="bottom-nav bg-white/95 backdrop-blur-lg border-t border-slate-200/90 px-1.5 pt-1.5 grid grid-cols-5">
-      <button type="button" data-nav="fridge" class="nav-btn touch-44 flex flex-col items-center justify-center py-1 rounded-2xl text-emerald-600">
+    <nav class="bottom-nav backdrop-blur-lg px-1.5 pt-1.5 grid grid-cols-5">
+      <button type="button" data-nav="fridge" class="nav-btn nav-active touch-44 flex flex-col items-center justify-center py-1 rounded-2xl">
         <span class="text-xl leading-none">🧊</span>
         <span class="text-[11px] font-extrabold mt-1">냉장고</span>
       </button>
-      <button type="button" data-nav="calendar" class="nav-btn touch-44 flex flex-col items-center justify-center py-1 rounded-2xl text-slate-400">
+      <button type="button" data-nav="calendar" class="nav-btn nav-idle touch-44 flex flex-col items-center justify-center py-1 rounded-2xl">
         <span class="text-xl leading-none">📅</span>
         <span class="text-[11px] font-bold mt-1">달력</span>
       </button>
-      <button type="button" data-nav="recipes" class="nav-btn touch-44 relative flex flex-col items-center justify-center py-1 rounded-2xl text-slate-400">
+      <button type="button" data-nav="recipes" class="nav-btn nav-idle touch-44 relative flex flex-col items-center justify-center py-1 rounded-2xl">
         <span class="text-xl leading-none">🍳</span>
         <span class="text-[11px] font-bold mt-1">레시피</span>
         <span id="navRecipeDot" class="hidden absolute top-1 right-4 w-2 h-2 rounded-full bg-amber-500"></span>
       </button>
-      <button type="button" data-nav="shopping" class="nav-btn touch-44 relative flex flex-col items-center justify-center py-1 rounded-2xl text-slate-400">
+      <button type="button" data-nav="shopping" class="nav-btn nav-idle touch-44 relative flex flex-col items-center justify-center py-1 rounded-2xl">
         <span class="text-xl leading-none">🛒</span>
         <span class="text-[11px] font-bold mt-1">장보기</span>
         <span id="navShopBadge" class="hidden absolute top-0.5 right-3 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold flex items-center justify-center">0</span>
       </button>
-      <button type="button" data-nav="report" class="nav-btn touch-44 flex flex-col items-center justify-center py-1 rounded-2xl text-slate-400">
+      <button type="button" data-nav="report" class="nav-btn nav-idle touch-44 flex flex-col items-center justify-center py-1 rounded-2xl">
         <span class="text-xl leading-none">📊</span>
         <span class="text-[11px] font-bold mt-1">리포트</span>
       </button>
@@ -685,7 +980,7 @@
 
   <!-- ==================== 토스트 알림 (pointer-events: none 보장) ==================== -->
   <div id="toastWrapper" class="toast-wrapper" aria-live="polite">
-    <div class="toast-card rounded-2xl bg-slate-900/95 text-white px-4 py-3 shadow-xl flex items-center justify-between gap-2.5">
+    <div class="toast-card rounded-2xl px-4 py-3 shadow-xl flex items-center justify-between gap-2.5">
       <span id="toastText" class="text-xs font-bold leading-snug">알림</span>
       <div id="toastActions" class="flex items-center gap-1.5 shrink-0"></div>
     </div>
@@ -693,12 +988,12 @@
 
   <!-- ==================== 상단 인앱 푸시 배너 (pointer-events: none) ==================== -->
   <div id="inAppPushWrapper" class="inapp-push-wrapper">
-    <div class="rounded-2xl bg-white border-2 border-rose-200 p-3.5 shadow-2xl flex items-start gap-3">
+    <div class="inapp-push-card rounded-2xl p-3.5 shadow-2xl flex items-start gap-3">
       <div class="w-10 h-10 rounded-xl bg-rose-500 text-white flex items-center justify-center text-lg shrink-0">🔔</div>
       <div class="min-w-0 flex-1">
-        <div class="text-[11px] font-extrabold text-rose-500">프레시룸 임박 알람</div>
-        <div id="inAppPushTitle" class="text-xs font-extrabold text-slate-900 mt-0.5 truncate">유통기한 임박 안내</div>
-        <div id="inAppPushBody" class="text-xs text-slate-600 mt-0.5"></div>
+        <div class="text-[11px] font-extrabold" style="color: var(--rose-soft-text);">프레시룸 임박 알람</div>
+        <div id="inAppPushTitle" class="text-xs font-extrabold text-main mt-0.5 truncate">유통기한 임박 안내</div>
+        <div id="inAppPushBody" class="text-xs text-sub mt-0.5"></div>
       </div>
     </div>
   </div>
@@ -708,39 +1003,39 @@
     <div class="modal-sheet">
       <!-- 고정 헤더 -->
       <div class="modal-sheet-header px-5 py-3.5 flex items-center justify-between">
-        <h2 id="foodModalTitle" class="text-base font-extrabold text-slate-900">🛒 식재료 추가</h2>
+        <h2 id="foodModalTitle" class="text-base font-extrabold text-main">🛒 식재료 추가</h2>
         <button type="button" id="closeFoodModalBtn" aria-label="닫기"
-          class="touch-44 w-11 h-11 rounded-full bg-slate-100 text-slate-600 font-extrabold text-base flex items-center justify-center">✕</button>
+          class="touch-44 btn-neutral w-11 h-11 rounded-full font-extrabold text-base flex items-center justify-center">✕</button>
       </div>
 
       <!-- 독립 스크롤 바디 -->
       <div id="foodModalBody" class="modal-sheet-body px-5 py-4 space-y-4">
         <input type="hidden" id="editFoodId" value="" />
 
-        <!-- 1. 원룸 자취 필수템 14종 원터치 프리셋 칩 -->
+        <!-- 1. 자취 필수템 원터치 프리셋 칩 -->
         <div>
-          <div class="text-xs font-extrabold text-slate-500 mb-2">⚡ 자취 필수템 원터치 자동 입력</div>
+          <div class="text-xs font-extrabold text-muted-c mb-2">⚡ 자취 필수템 원터치 자동 입력</div>
           <div id="presetChipsContainer" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
         </div>
 
-        <!-- 2. 음식 이름 (JS 명시적 검증) -->
+        <!-- 2. 음식 이름 -->
         <div>
-          <label for="inputFoodName" class="block text-xs font-extrabold text-slate-700 mb-1.5">음식 이름 <span class="text-rose-500">*</span></label>
+          <label for="inputFoodName" class="block text-xs font-extrabold text-sub mb-1.5">음식 이름 <span class="text-rose-500">*</span></label>
           <input type="text" id="inputFoodName" autocomplete="off" placeholder="예: 서울우유 1L, 부침두부"
-            class="w-full min-h-[48px] rounded-2xl bg-slate-50 border border-slate-200 px-3.5 font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
+            class="surface-input w-full min-h-[48px] rounded-2xl px-3.5 font-bold" />
         </div>
 
         <!-- 3. 사진 촬영 / 앨범 선택 (480px JPEG 자동 압축) -->
-        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-2.5">
+        <div class="surface-soft rounded-2xl p-3 space-y-2.5">
           <div class="flex items-center gap-3">
-            <div class="relative w-20 h-20 rounded-2xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
+            <div class="relative w-20 h-20 rounded-2xl border border-main-c flex items-center justify-center overflow-hidden shrink-0" style="background-color: var(--bg-surface);">
               <span id="formEmojiPreview" class="text-4xl">🥗</span>
               <img id="formPhotoPreview" src="" alt="식재료 미리보기" class="hidden w-full h-full object-cover" />
               <button type="button" id="clearPhotoBtn" aria-label="사진 지우기"
                 class="hidden absolute top-1 right-1 w-7 h-7 rounded-full bg-slate-900/80 text-white text-xs font-bold flex items-center justify-center">✕</button>
             </div>
             <div class="flex-1 space-y-2">
-              <div class="text-xs font-bold text-slate-600">📸 실물 사진 등록 (자동 압축)</div>
+              <div class="text-xs font-bold text-sub">📸 실물 사진 등록 (자동 압축)</div>
               <div class="grid grid-cols-2 gap-2">
                 <label for="cameraFileInput"
                   class="tap-btn min-h-[44px] rounded-xl bg-emerald-500 text-white text-xs font-extrabold flex items-center justify-center gap-1 shadow-sm">
@@ -749,98 +1044,97 @@
                 <input type="file" id="cameraFileInput" accept="image/*" capture="environment" class="sr-only" />
 
                 <label for="galleryFileInput"
-                  class="tap-btn min-h-[44px] rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-extrabold flex items-center justify-center gap-1">
+                  class="tap-btn btn-choice-idle min-h-[44px] rounded-xl text-xs font-extrabold flex items-center justify-center gap-1">
                   <span>🖼️</span><span>앨범 선택</span>
                 </label>
                 <input type="file" id="galleryFileInput" accept="image/*" class="sr-only" />
               </div>
             </div>
           </div>
-          <!-- 이모지 선택 줄 -->
           <div id="emojiPickerRow" class="flex gap-1.5 overflow-x-auto no-scrollbar pt-0.5"></div>
         </div>
 
         <!-- 4. 보관 위치 선택 -->
         <div>
-          <div class="text-xs font-extrabold text-slate-700 mb-1.5">보관 위치</div>
+          <div class="text-xs font-extrabold text-sub mb-1.5">보관 위치</div>
           <div class="grid grid-cols-3 gap-2" id="formStorageGroup">
-            <button type="button" data-fstorage="FRIDGE" class="fstorage-btn min-h-[46px] rounded-2xl text-xs font-extrabold border-2 border-emerald-500 bg-emerald-50 text-emerald-700">❄️ 냉장</button>
-            <button type="button" data-fstorage="FREEZER" class="fstorage-btn min-h-[46px] rounded-2xl text-xs font-bold border border-slate-200 bg-white text-slate-600">🧊 냉동</button>
-            <button type="button" data-fstorage="PANTRY" class="fstorage-btn min-h-[46px] rounded-2xl text-xs font-bold border border-slate-200 bg-white text-slate-600">🧺 실온</button>
+            <button type="button" data-fstorage="FRIDGE" class="fstorage-btn min-h-[46px] rounded-2xl text-xs font-extrabold btn-choice-active">❄️ 냉장</button>
+            <button type="button" data-fstorage="FREEZER" class="fstorage-btn min-h-[46px] rounded-2xl text-xs font-bold btn-choice-idle">🧊 냉동</button>
+            <button type="button" data-fstorage="PANTRY" class="fstorage-btn min-h-[46px] rounded-2xl text-xs font-bold btn-choice-idle">🧺 실온</button>
           </div>
         </div>
 
         <!-- 5. 소비기한 날짜 + 빠른 기간 버튼 -->
-        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-2.5">
+        <div class="surface-soft rounded-2xl p-3 space-y-2.5">
           <div class="flex items-center justify-between">
-            <label for="inputExpiryDate" class="text-xs font-extrabold text-slate-700">소비기한 (유통기한)</label>
-            <span id="formDdayPreview" class="text-xs font-extrabold text-emerald-600">D-7</span>
+            <label for="inputExpiryDate" class="text-xs font-extrabold text-sub">소비기한 (유통기한)</label>
+            <span id="formDdayPreview" class="text-xs font-extrabold" style="color: var(--accent-soft-text);">D-7</span>
           </div>
           <input type="date" id="inputExpiryDate"
-            class="w-full min-h-[46px] rounded-xl bg-white border border-slate-200 px-3 font-bold text-slate-900 focus:outline-none focus:border-emerald-500" />
+            class="surface-input w-full min-h-[46px] rounded-xl px-3 font-bold" />
           <div class="grid grid-cols-4 gap-1.5" id="quickDateOffsets">
-            <button type="button" data-offset="3" class="offset-btn min-h-[44px] rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-slate-700">+3일</button>
-            <button type="button" data-offset="7" class="offset-btn min-h-[44px] rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-slate-700">+7일</button>
-            <button type="button" data-offset="14" class="offset-btn min-h-[44px] rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-slate-700">+14일</button>
-            <button type="button" data-offset="30" class="offset-btn min-h-[44px] rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-slate-700">+30일</button>
+            <button type="button" data-offset="3" class="offset-btn btn-choice-idle min-h-[44px] rounded-xl text-xs font-extrabold">+3일</button>
+            <button type="button" data-offset="7" class="offset-btn btn-choice-idle min-h-[44px] rounded-xl text-xs font-extrabold">+7일</button>
+            <button type="button" data-offset="14" class="offset-btn btn-choice-idle min-h-[44px] rounded-xl text-xs font-extrabold">+14일</button>
+            <button type="button" data-offset="30" class="offset-btn btn-choice-idle min-h-[44px] rounded-xl text-xs font-extrabold">+30일</button>
           </div>
         </div>
 
         <!-- 6. 개봉 여부 토글 + 개봉 시 소비기한 단축 자동 제안 -->
-        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-2">
+        <div class="surface-soft rounded-2xl p-3 space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-extrabold text-slate-700">개봉 상태</span>
+            <span class="text-xs font-extrabold text-sub">개봉 상태</span>
             <div class="grid grid-cols-2 gap-1.5">
-              <button type="button" id="formUnopenedBtn" class="min-h-[44px] px-3 rounded-xl bg-white border-2 border-slate-800 text-slate-900 text-xs font-extrabold">🔒 미개봉</button>
-              <button type="button" id="formOpenedBtn" class="min-h-[44px] px-3 rounded-xl bg-white border border-slate-200 text-slate-500 text-xs font-bold">🔓 개봉함</button>
+              <button type="button" id="formUnopenedBtn" class="min-h-[44px] px-3 rounded-xl text-xs font-extrabold btn-pill-active">🔒 미개봉</button>
+              <button type="button" id="formOpenedBtn" class="min-h-[44px] px-3 rounded-xl text-xs font-bold btn-choice-idle">🔓 개봉함</button>
             </div>
           </div>
-          <div id="openedTipBox" class="hidden rounded-xl bg-sky-50 border border-sky-200 p-2.5 flex items-center justify-between gap-2">
-            <span id="openedTipText" class="text-xs font-bold text-sky-800">💡 개봉 후 +3일 권장</span>
-            <button type="button" id="applyOpenedTipBtn" class="min-h-[38px] px-3 rounded-lg bg-sky-600 text-white text-xs font-extrabold shrink-0">적용</button>
+          <div id="openedTipBox" class="hidden soft-sky rounded-xl p-2.5 flex items-center justify-between gap-2">
+            <span id="openedTipText" class="text-xs font-bold">💡 개봉 후 +3일 권장</span>
+            <button type="button" id="applyOpenedTipBtn" class="min-h-[38px] px-3 rounded-lg bg-sky-500 text-white text-xs font-extrabold shrink-0">적용</button>
           </div>
         </div>
 
-        <!-- 7. 수량 / 잔량 / 예상 가격 -->
+        <!-- 7. 수량 / 예상 가격 -->
         <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <label for="inputFoodQty" class="block text-xs font-extrabold text-slate-700 mb-1">수량/단위</label>
+            <label for="inputFoodQty" class="block text-xs font-extrabold text-sub mb-1">수량/단위</label>
             <input type="text" id="inputFoodQty" placeholder="예: 1팩, 10구" value="1개"
-              class="w-full min-h-[46px] rounded-2xl bg-slate-50 border border-slate-200 px-3 font-bold text-slate-900" />
+              class="surface-input w-full min-h-[46px] rounded-2xl px-3 font-bold" />
           </div>
           <div>
-            <label for="inputFoodPrice" class="block text-xs font-extrabold text-slate-700 mb-1">예상 가격 (원)</label>
+            <label for="inputFoodPrice" class="block text-xs font-extrabold text-sub mb-1">예상 가격 (원)</label>
             <input type="number" id="inputFoodPrice" inputmode="numeric" min="0" step="100" placeholder="3000"
-              class="w-full min-h-[46px] rounded-2xl bg-slate-50 border border-slate-200 px-3 font-bold text-slate-900" />
+              class="surface-input w-full min-h-[46px] rounded-2xl px-3 font-bold" />
           </div>
         </div>
 
         <!-- 잔량 선택 -->
         <div>
           <div class="flex items-center justify-between mb-1.5">
-            <span class="text-xs font-extrabold text-slate-700">남은 양 (잔량)</span>
-            <span id="formRemainText" class="text-xs font-extrabold text-emerald-600">100%</span>
+            <span class="text-xs font-extrabold text-sub">남은 양 (잔량)</span>
+            <span id="formRemainText" class="text-xs font-extrabold" style="color: var(--accent-soft-text);">100%</span>
           </div>
           <div class="grid grid-cols-4 gap-1.5" id="formRemainGroup">
-            <button type="button" data-rem="100" class="frem-btn min-h-[44px] rounded-xl text-xs font-extrabold border-2 border-emerald-500 bg-emerald-50 text-emerald-700">100%</button>
-            <button type="button" data-rem="75" class="frem-btn min-h-[44px] rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600">75%</button>
-            <button type="button" data-rem="50" class="frem-btn min-h-[44px] rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600">50%</button>
-            <button type="button" data-rem="25" class="frem-btn min-h-[44px] rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600">25%</button>
+            <button type="button" data-rem="100" class="frem-btn min-h-[44px] rounded-xl text-xs font-extrabold btn-choice-active">100%</button>
+            <button type="button" data-rem="75" class="frem-btn min-h-[44px] rounded-xl text-xs font-bold btn-choice-idle">75%</button>
+            <button type="button" data-rem="50" class="frem-btn min-h-[44px] rounded-xl text-xs font-bold btn-choice-idle">50%</button>
+            <button type="button" data-rem="25" class="frem-btn min-h-[44px] rounded-xl text-xs font-bold btn-choice-idle">25%</button>
           </div>
         </div>
 
         <!-- 메모 -->
         <div>
-          <label for="inputFoodMemo" class="block text-xs font-extrabold text-slate-700 mb-1">메모 (선택)</label>
+          <label for="inputFoodMemo" class="block text-xs font-extrabold text-sub mb-1">메모 (선택)</label>
           <input type="text" id="inputFoodMemo" placeholder="예: 냉장고 문쪽, 소분 보관"
-            class="w-full min-h-[46px] rounded-2xl bg-slate-50 border border-slate-200 px-3.5 font-medium text-slate-900" />
+            class="surface-input w-full min-h-[46px] rounded-2xl px-3.5 font-medium" />
         </div>
       </div>
 
-      <!-- 키보드가 올라와도 항상 고정되는 저장 푸터 -->
+      <!-- 키보드가 올라와도 항상 고정되는 저장 푸터 (높이 52px) -->
       <div class="modal-sheet-footer px-5 pt-3 flex gap-2">
         <button type="button" id="cancelFoodModalBtn"
-          class="w-[30%] min-h-[52px] rounded-2xl bg-slate-100 text-slate-700 text-sm font-extrabold">
+          class="btn-neutral w-[30%] min-h-[52px] rounded-2xl text-sm font-extrabold">
           취소
         </button>
         <button type="button" id="saveFoodBtn"
@@ -856,27 +1150,27 @@
     <div class="modal-sheet">
       <div class="modal-sheet-header px-5 py-4 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-2xl shrink-0">🚨</div>
+          <div class="soft-rose w-11 h-11 rounded-2xl flex items-center justify-center text-2xl shrink-0">🚨</div>
           <div class="min-w-0">
-            <h2 id="urgentModalTitle" class="text-base font-extrabold text-slate-900 truncate">임박 식재료 알람</h2>
-            <p id="urgentModalSub" class="text-xs text-slate-500 mt-0.5">버리기 전에 오늘 먹거나 냉동하세요!</p>
+            <h2 id="urgentModalTitle" class="text-base font-extrabold text-main truncate">임박 식재료 알람</h2>
+            <p id="urgentModalSub" class="text-xs text-muted-c mt-0.5">버리기 전에 오늘 먹거나 냉동하세요!</p>
           </div>
         </div>
         <button type="button" id="closeUrgentModalBtn" aria-label="닫기"
-          class="touch-44 w-11 h-11 rounded-full bg-slate-100 text-slate-600 font-extrabold text-base flex items-center justify-center shrink-0">✕</button>
+          class="touch-44 btn-neutral w-11 h-11 rounded-full font-extrabold text-base flex items-center justify-center shrink-0">✕</button>
       </div>
 
       <div id="urgentModalList" class="modal-sheet-body px-5 py-3.5 space-y-2.5"></div>
 
       <div class="modal-sheet-footer px-5 pt-3 flex items-center justify-between gap-2">
-        <button type="button" id="dismissUrgentTodayBtn" class="min-h-[46px] px-3 rounded-2xl bg-slate-100 text-slate-600 text-xs font-extrabold">
+        <button type="button" id="dismissUrgentTodayBtn" class="btn-neutral min-h-[46px] px-3 rounded-2xl text-xs font-extrabold">
           오늘 그만 보기
         </button>
         <div class="flex gap-2">
-          <button type="button" id="urgentGoRecipeBtn" class="min-h-[46px] px-3.5 rounded-2xl bg-amber-100 text-amber-900 text-xs font-extrabold">
+          <button type="button" id="urgentGoRecipeBtn" class="soft-amber min-h-[46px] px-3.5 rounded-2xl text-xs font-extrabold">
             🍳 냉털 레시피
           </button>
-          <button type="button" id="urgentOkBtn" class="min-h-[46px] px-4 rounded-2xl bg-slate-900 text-white text-xs font-extrabold">
+          <button type="button" id="urgentOkBtn" class="btn-pill-active min-h-[46px] px-4 rounded-2xl text-xs font-extrabold">
             확인
           </button>
         </div>
@@ -884,10 +1178,10 @@
     </div>
   </div>
 
-  <!-- ==================== 모달 3: 🖼️ 사진 확대 라이트박스 ==================== -->
+  <!-- ==================== 모달 3: 🖼️ 사진 확대 라이트박스 (교체 & 삭제 지원) ==================== -->
   <div id="lightboxModal" class="modal-overlay center-modal" role="dialog" aria-modal="true">
-    <div class="w-full max-w-[420px] rounded-3xl bg-white overflow-hidden shadow-2xl">
-      <div class="relative aspect-square bg-slate-100 flex items-center justify-center overflow-hidden">
+    <div class="modal-dialog-box w-full max-w-[420px] rounded-3xl overflow-hidden">
+      <div class="relative aspect-square flex items-center justify-center overflow-hidden" style="background-color: var(--bg-surface-2);">
         <img id="lightboxImg" src="" alt="식재료 확대 사진" class="hidden w-full h-full object-cover" />
         <span id="lightboxEmoji" class="text-8xl">🥗</span>
         <span id="lightboxDday" class="absolute top-3 left-3 px-3 py-1.5 rounded-xl text-xs font-extrabold shadow-sm">D-3</span>
@@ -896,17 +1190,20 @@
       </div>
       <div class="p-4 space-y-3">
         <div>
-          <h3 id="lightboxName" class="text-base font-extrabold text-slate-900">음식 이름</h3>
-          <p id="lightboxMeta" class="text-xs text-slate-500 mt-1">보관 정보</p>
+          <h3 id="lightboxName" class="text-base font-extrabold text-main">음식 이름</h3>
+          <p id="lightboxMeta" class="text-xs text-muted-c mt-1">보관 정보</p>
         </div>
-        <div class="grid grid-cols-2 gap-2">
+        <div class="flex gap-2">
           <label for="lightboxPhotoInput"
-            class="tap-btn min-h-[46px] rounded-2xl bg-emerald-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5">
+            class="tap-btn flex-1 min-h-[46px] rounded-2xl bg-emerald-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5">
             <span>📷</span><span>사진 찍기/교체</span>
           </label>
           <input type="file" id="lightboxPhotoInput" accept="image/*" capture="environment" class="sr-only" />
-          <button type="button" id="lightboxEditBtn" class="min-h-[46px] rounded-2xl bg-slate-100 text-slate-800 text-xs font-extrabold">
-            ✏️ 정보 수정
+          <button type="button" id="lightboxDeletePhotoBtn" class="hidden soft-rose min-h-[46px] px-3 rounded-2xl text-xs font-extrabold shrink-0">
+            🗑️ 삭제
+          </button>
+          <button type="button" id="lightboxEditBtn" class="btn-neutral min-h-[46px] px-3.5 rounded-2xl text-xs font-extrabold shrink-0">
+            ✏️ 수정
           </button>
         </div>
       </div>
@@ -918,21 +1215,21 @@
     <div class="modal-sheet">
       <div class="modal-sheet-header px-5 py-4 flex items-center justify-between gap-2">
         <div class="flex items-center gap-3 min-w-0">
-          <div id="rmEmoji" class="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center text-3xl shrink-0">🍳</div>
+          <div id="rmEmoji" class="soft-emerald w-12 h-12 rounded-2xl flex items-center justify-center text-3xl shrink-0">🍳</div>
           <div class="min-w-0">
-            <h3 id="rmTitle" class="text-base font-extrabold text-slate-900 truncate">레시피</h3>
-            <p id="rmMeta" class="text-xs font-semibold text-slate-500 mt-0.5">10분 · 초급</p>
+            <h3 id="rmTitle" class="text-base font-extrabold text-main truncate">레시피</h3>
+            <p id="rmMeta" class="text-xs font-semibold text-muted-c mt-0.5">10분 · 초급</p>
           </div>
         </div>
         <button type="button" id="closeRecipeModalBtn" aria-label="닫기"
-          class="touch-44 w-11 h-11 rounded-full bg-slate-100 text-slate-600 font-extrabold text-base flex items-center justify-center shrink-0">✕</button>
+          class="touch-44 btn-neutral w-11 h-11 rounded-full font-extrabold text-base flex items-center justify-center shrink-0">✕</button>
       </div>
       <div id="rmBody" class="modal-sheet-body px-5 py-4 space-y-4"></div>
       <div class="modal-sheet-footer px-5 pt-3 flex gap-2">
         <button type="button" id="rmAddMissingBtn" class="hidden flex-1 min-h-[48px] rounded-2xl bg-emerald-500 text-white text-xs font-extrabold">
           🛒 없는 재료 장보기 담기
         </button>
-        <button type="button" id="rmCloseBottomBtn" class="min-h-[48px] px-5 rounded-2xl bg-slate-100 text-slate-700 text-xs font-extrabold">
+        <button type="button" id="rmCloseBottomBtn" class="btn-neutral min-h-[48px] px-5 rounded-2xl text-xs font-extrabold">
           닫기
         </button>
       </div>
@@ -941,11 +1238,11 @@
 
   <!-- ==================== 모달 5: 커스텀 확인 다이얼로그 (alert/confirm 대체) ==================== -->
   <div id="confirmModal" class="modal-overlay center-modal" role="dialog" aria-modal="true">
-    <div class="w-full max-w-[340px] rounded-3xl bg-white p-5 shadow-2xl">
-      <h3 id="confirmTitle" class="text-base font-extrabold text-slate-900">확인</h3>
-      <p id="confirmDesc" class="mt-2 text-xs leading-relaxed text-slate-600">진행할까요?</p>
+    <div class="modal-dialog-box w-full max-w-[340px] rounded-3xl p-5">
+      <h3 id="confirmTitle" class="text-base font-extrabold text-main">확인</h3>
+      <p id="confirmDesc" class="mt-2 text-xs leading-relaxed text-sub">진행할까요?</p>
       <div class="mt-5 flex gap-2">
-        <button type="button" id="confirmCancelBtn" class="flex-1 min-h-[46px] rounded-2xl bg-slate-100 text-slate-700 text-xs font-extrabold">취소</button>
+        <button type="button" id="confirmCancelBtn" class="btn-neutral flex-1 min-h-[46px] rounded-2xl text-xs font-extrabold">취소</button>
         <button type="button" id="confirmOkBtn" class="flex-1 min-h-[46px] rounded-2xl bg-rose-500 text-white text-xs font-extrabold">확인</button>
       </div>
     </div>
@@ -953,25 +1250,25 @@
 
   <!-- ==================== 모달 6: 📲 안드로이드 홈 화면 추가 가이드 ==================== -->
   <div id="pwaModal" class="modal-overlay center-modal" role="dialog" aria-modal="true">
-    <div class="w-full max-w-[360px] rounded-3xl bg-white p-5 shadow-2xl">
+    <div class="modal-dialog-box w-full max-w-[360px] rounded-3xl p-5">
       <div class="flex items-center justify-between mb-2">
-        <h3 class="text-base font-extrabold text-slate-900">📲 앱처럼 홈 화면에 추가</h3>
-        <button type="button" id="closePwaModalBtn" class="touch-44 w-10 h-10 rounded-full bg-slate-100 text-slate-600 font-bold text-sm flex items-center justify-center">✕</button>
+        <h3 class="text-base font-extrabold text-main">📲 앱처럼 홈 화면에 추가</h3>
+        <button type="button" id="closePwaModalBtn" class="touch-44 btn-neutral w-10 h-10 rounded-full font-bold text-sm flex items-center justify-center">✕</button>
       </div>
-      <p class="text-xs text-slate-500 leading-relaxed mb-3">
+      <p class="text-xs text-muted-c leading-relaxed mb-3">
         크롬이나 삼성 인터넷에서 <b>HTTPS 주소</b>로 연 뒤 홈 화면에 추가하면 바탕화면 아이콘으로 바로 쓸 수 있어요.
       </p>
       <div class="space-y-2 text-xs">
-        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3">
-          <div class="font-extrabold text-slate-900 mb-1">🤖 안드로이드 (Chrome)</div>
-          <p class="text-slate-600 leading-relaxed">우측 상단 <b>⋮ 메뉴</b> → <b>홈 화면에 추가</b> → <b>설치 / 추가</b></p>
+        <div class="surface-soft rounded-2xl p-3">
+          <div class="font-extrabold text-main mb-1">🤖 안드로이드 (Chrome)</div>
+          <p class="text-sub leading-relaxed">우측 상단 <b>⋮ 메뉴</b> → <b>홈 화면에 추가</b> → <b>설치 / 추가</b></p>
         </div>
-        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3">
-          <div class="font-extrabold text-slate-900 mb-1">🌐 삼성 인터넷</div>
-          <p class="text-slate-600 leading-relaxed">우측 하단 <b>≡ 메뉴</b> → <b>현재 페이지 추가</b> → <b>홈 화면</b></p>
+        <div class="surface-soft rounded-2xl p-3">
+          <div class="font-extrabold text-main mb-1">🌐 삼성 인터넷</div>
+          <p class="text-sub leading-relaxed">우측 하단 <b>≡ 메뉴</b> → <b>현재 페이지 추가</b> → <b>홈 화면</b></p>
         </div>
       </div>
-      <button type="button" id="pwaOkBtn" class="mt-4 w-full min-h-[46px] rounded-2xl bg-slate-900 text-white text-xs font-extrabold">확인</button>
+      <button type="button" id="pwaOkBtn" class="btn-pill-active mt-4 w-full min-h-[46px] rounded-2xl text-xs font-extrabold">확인</button>
     </div>
   </div>
 
@@ -980,42 +1277,44 @@
     'use strict';
 
     /* =========================================================================
-       1. 마스터 데이터 (자취 필수템 프리셋 + 22종 자취 냉털 레시피)
+       1. 마스터 데이터 (자취 필수템 21종 프리셋 + 22종 자취 냉털 레시피)
        ========================================================================= */
     const STORAGE_META = {
-      FRIDGE:  { label: '냉장', emoji: '❄️', bar: 'bg-sky-500', badge: 'bg-sky-50 text-sky-700 border-sky-200' },
-      FREEZER: { label: '냉동', emoji: '🧊', bar: 'bg-indigo-500', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
-      PANTRY:  { label: '실온', emoji: '🧺', bar: 'bg-amber-500', badge: 'bg-amber-50 text-amber-700 border-amber-200' }
+      FRIDGE:  { label: '냉장', emoji: '❄️', bar: 'bg-sky-500',    badgeClass: 'soft-sky' },
+      FREEZER: { label: '냉동', emoji: '🧊', bar: 'bg-indigo-500', badgeClass: 'soft-indigo' },
+      PANTRY:  { label: '실온', emoji: '🧺', bar: 'bg-amber-500',  badgeClass: 'soft-amber' }
     };
 
-    const QUICK_EMOJIS = ['🥛','🥚','🧊','🧅','🥩','🍗','🍞','🥬','🍚','🥣','🌭','🌱','🥒','🍅','🍄','🧀','🥟','🍜','🐟','🍎','🍌','🥗'];
+    const QUICK_EMOJIS = ['🥛','🥚','🧊','🧅','🥩','🍗','🍞','🥬','🍚','🥣','🌭','🧀','🥟','🥓','🌱','🥒','🍅','🍖','🐟','🍜','🍎','🥗'];
 
     const PRESETS = [
-      { emoji:'🥛', name:'우유',     storage:'FRIDGE',  days:7,   price:2900,  qty:'1팩',   openedDays:3 },
-      { emoji:'🥚', name:'계란',     storage:'FRIDGE',  days:14,  price:5800,  qty:'15구',  openedDays:10 },
-      { emoji:'🧊', name:'두부',     storage:'FRIDGE',  days:5,   price:2000,  qty:'1모',   openedDays:2 },
-      { emoji:'🧅', name:'대파',     storage:'FRIDGE',  days:7,   price:2500,  qty:'1단',   openedDays:4 },
-      { emoji:'🥩', name:'삼겹살',   storage:'FRIDGE',  days:3,   price:11000, qty:'1팩',   openedDays:2 },
-      { emoji:'🍗', name:'닭가슴살', storage:'FREEZER', days:60,  price:2500,  qty:'1팩',   openedDays:2 },
-      { emoji:'🍞', name:'식빵',     storage:'FREEZER', days:30,  price:3200,  qty:'1봉',   openedDays:5 },
-      { emoji:'🥬', name:'김치',     storage:'FRIDGE',  days:30,  price:8500,  qty:'1통',   openedDays:21 },
-      { emoji:'🍚', name:'햇반',     storage:'PANTRY',  days:120, price:7500,  qty:'6개',   openedDays:1 },
-      { emoji:'🧅', name:'양파',     storage:'PANTRY',  days:14,  price:3000,  qty:'3개',   openedDays:5 },
-      { emoji:'🥣', name:'요거트',   storage:'FRIDGE',  days:10,  price:3200,  qty:'1개',   openedDays:3 },
-      { emoji:'🌭', name:'소시지',   storage:'FRIDGE',  days:14,  price:3900,  qty:'1봉',   openedDays:5 },
-      { emoji:'🌱', name:'콩나물',   storage:'FRIDGE',  days:4,   price:1500,  qty:'1봉',   openedDays:2 },
-      { emoji:'🥒', name:'애호박',   storage:'FRIDGE',  days:7,   price:1800,  qty:'1개',   openedDays:3 },
-      { emoji:'🍅', name:'방울토마토', storage:'FRIDGE', days:6,  price:4900,  qty:'1팩',   openedDays:4 },
-      { emoji:'🍖', name:'스팸',     storage:'PANTRY',  days:180, price:4200,  qty:'1캔',   openedDays:4 },
-      { emoji:'🐟', name:'참치캔',   storage:'PANTRY',  days:365, price:2600,  qty:'1캔',   openedDays:2 },
-      { emoji:'🍜', name:'라면',     storage:'PANTRY',  days:120, price:4500,  qty:'1봉',   openedDays:1 },
-      { emoji:'🥟', name:'냉동만두', storage:'FREEZER', days:90,  price:8900,  qty:'1봉',   openedDays:30 }
+      { emoji:'🥛', name:'우유',       storage:'FRIDGE',  days:7,   price:2900,  qty:'1팩',   openedDays:3 },
+      { emoji:'🥚', name:'계란',       storage:'FRIDGE',  days:14,  price:5800,  qty:'15구',  openedDays:10 },
+      { emoji:'🧊', name:'두부',       storage:'FRIDGE',  days:5,   price:2000,  qty:'1모',   openedDays:2 },
+      { emoji:'🧅', name:'대파',       storage:'FRIDGE',  days:7,   price:2500,  qty:'1단',   openedDays:4 },
+      { emoji:'🥩', name:'삼겹살',     storage:'FRIDGE',  days:3,   price:11000, qty:'1팩',   openedDays:2 },
+      { emoji:'🍗', name:'닭가슴살',   storage:'FREEZER', days:60,  price:2500,  qty:'1팩',   openedDays:2 },
+      { emoji:'🍞', name:'식빵',       storage:'FREEZER', days:30,  price:3200,  qty:'1봉',   openedDays:5 },
+      { emoji:'🥬', name:'김치',       storage:'FRIDGE',  days:30,  price:8500,  qty:'1통',   openedDays:21 },
+      { emoji:'🍚', name:'햇반',       storage:'PANTRY',  days:120, price:7500,  qty:'6개',   openedDays:1 },
+      { emoji:'🧅', name:'양파',       storage:'PANTRY',  days:14,  price:3000,  qty:'3개',   openedDays:5 },
+      { emoji:'🌱', name:'콩나물',     storage:'FRIDGE',  days:4,   price:1500,  qty:'1봉',   openedDays:2 },
+      { emoji:'🌭', name:'소시지',     storage:'FRIDGE',  days:14,  price:3900,  qty:'1봉',   openedDays:5 },
+      { emoji:'🥣', name:'요거트',     storage:'FRIDGE',  days:10,  price:3200,  qty:'1개',   openedDays:3 },
+      { emoji:'🧀', name:'치즈',       storage:'FRIDGE',  days:30,  price:4500,  qty:'1팩',   openedDays:10 },
+      { emoji:'🥟', name:'냉동만두',   storage:'FREEZER', days:90,  price:8900,  qty:'1봉',   openedDays:30 },
+      { emoji:'🥓', name:'베이컨',     storage:'FRIDGE',  days:14,  price:4800,  qty:'1팩',   openedDays:4 },
+      { emoji:'🥒', name:'애호박',     storage:'FRIDGE',  days:7,   price:1800,  qty:'1개',   openedDays:3 },
+      { emoji:'🍅', name:'방울토마토', storage:'FRIDGE',  days:6,   price:4900,  qty:'1팩',   openedDays:4 },
+      { emoji:'🍖', name:'스팸',       storage:'PANTRY',  days:180, price:4200,  qty:'1캔',   openedDays:4 },
+      { emoji:'🐟', name:'참치캔',     storage:'PANTRY',  days:365, price:2600,  qty:'1캔',   openedDays:2 },
+      { emoji:'🍜', name:'라면',       storage:'PANTRY',  days:120, price:4500,  qty:'1봉',   openedDays:1 }
     ];
 
     const RECIPES = [
       { id:'r1',  emoji:'🍳', name:'김치볶음밥', time:12, level:'초급', desc:'신 김치와 밥, 계란이면 실패 없는 자취 1등 메뉴',
         ingredients:['김치','햇반','계란','대파','소시지'],
-        steps:['대파를 송송 썰어 식용유에 1분 볶아 파기름을 냅니다.','잘게 썬 김치와 소시지(또는 스팸)를 넣고 달달 볶습니다.','데운 햇반을 넣고 중불에서 고슬고슬하게 볶아줍니다.','반숙 계란 프라이를 올려 맛있게 먹습니다!'] },
+        steps:['대파를 송송 썰어 식용유에 1분 볶아 파기름을 냅니다.','잘게 썬 김치와 소시지(또는 베이컨/스팸)를 넣고 달달 볶습니다.','데운 햇반을 넣고 중불에서 고슬고슬하게 볶아줍니다.','반숙 계란 프라이를 올려 맛있게 먹습니다!'] },
       { id:'r2',  emoji:'🍚', name:'초간단 계란볶음밥', time:8, level:'초초급', desc:'대파와 계란만으로 완성하는 중화풍 5분 한 끼',
         ingredients:['계란','햇반','대파','양파'],
         steps:['기름 두른 팬에 썬 대파와 양파를 볶아 향을 냅니다.','한쪽에 계란 2개를 풀어 스크램블을 만듭니다.','햇반과 간장 1큰술(또는 소금·후추)을 넣고 센 불에 빠르게 볶아 완성합니다.'] },
@@ -1023,8 +1322,8 @@
         ingredients:['두부','김치','삼겹살','대파'],
         steps:['두부는 먹기 좋게 썰어 끓는 물에 2분 데치거나 전자레인지에 2분 돌립니다.','팬에 삼겹살을 굽다가 썬 김치와 설탕 0.5큰술을 넣어 볶습니다.','송송 썬 대파를 넣어 마무리하고 두부 옆에 곁들입니다.'] },
       { id:'r4',  emoji:'🍜', name:'파기름 대파라면', time:7, level:'초초급', desc:'대파 듬뿍 넣어 국물 맛이 확 살아나는 자취 라면',
-        ingredients:['라면','대파','계란'],
-        steps:['냄비에 기름 1큰술과 썬 대파를 1분 볶아 파기름을 냅니다.','물 500ml와 스프를 넣고 끓인 뒤 면을 넣습니다.','면이 익기 1분 전 계란을 톡 깨 넣고 대파 고명을 올려 완성합니다.'] },
+        ingredients:['라면','대파','계란','치즈'],
+        steps:['냄비에 기름 1큰술과 썬 대파를 1분 볶아 파기름을 냅니다.','물 500ml와 스프를 넣고 끓인 뒤 면을 넣습니다.','면이 익기 1분 전 계란을 톡 깨 넣고 기호에 따라 치즈 1장을 올려 완성합니다.'] },
       { id:'r5',  emoji:'🥚', name:'버터 간장계란밥', time:5, level:'초초급', desc:'설거지 딱 1개! 바쁜 날 최고 효율 소울푸드',
         ingredients:['계란','햇반','대파'],
         steps:['따뜻한 햇반을 그릇에 담고 반숙 계란 프라이를 올립니다.','간장 1.5큰술, 참기름(또는 버터)과 송송 썬 대파를 올려 쓱쓱 비벼 먹습니다.'] },
@@ -1041,23 +1340,23 @@
         ingredients:['참치캔','김치','두부','대파','양파'],
         steps:['냄비에 참치 기름을 두르고 썬 김치와 양파를 3분간 볶습니다.','물 400ml와 참치 살코기, 고춧가루 1큰술을 넣고 팔팔 끓입니다.','썰어둔 두부와 대파를 넣고 3분 더 끓여 간을 맞춥니다.'] },
       { id:'r10', emoji:'🍞', name:'촉촉 우유 프렌치토스트', time:10, level:'초급', desc:'남은 우유와 식빵, 계란을 가장 맛있게 소비하는 법',
-        ingredients:['식빵','우유','계란'],
-        steps:['계란 2개, 우유 4큰술, 설탕 1큰술을 넓은 그릇에 잘 섞습니다.','식빵을 앞뒤로 촉촉하게 적셔 약불 팬에 노릇하게 굽습니다.','기호에 따라 설탕이나 꿀을 살짝 뿌려 즐깁니다.'] },
+        ingredients:['식빵','우유','계란','치즈'],
+        steps:['계란 2개, 우유 4큰술, 설탕 1큰술을 넓은 그릇에 잘 섞습니다.','식빵을 앞뒤로 촉촉하게 적셔 약불 팬에 노릇하게 굽습니다.','기호에 따라 치즈나 꿀을 올려 완성합니다.'] },
       { id:'r11', emoji:'🌱', name:'시원한 5분 콩나물국', time:8, level:'초초급', desc:'빨리 상하는 콩나물을 가장 깔끔하게 해결하는 국',
         ingredients:['콩나물','대파'],
         steps:['씻은 콩나물과 물 500ml, 다진마늘 0.5큰술, 소금(또는 국간장) 1큰술을 넣습니다.','뚜껑을 열거나 계속 닫은 채로 6분간 끓입니다.','어슷 썬 대파를 넣고 1분 더 끓여 마무리합니다.'] },
       { id:'r12', emoji:'🥒', name:'새우젓·간장 애호박볶음', time:8, level:'초급', desc:'애호박 1개로 3일 밑반찬까지 뚝딱 해결',
         ingredients:['애호박','양파','대파'],
-        steps:['애호박은 반달썰기하고 양파는 채 썰어 준비합니다.','기름 두른 팬에 애호박과 양파를 2분 볶다가 소금(또는 새우젓/간장)으로 간합니다.','대파와 다진마늘을 넣고 물 2큰술 둘러 살짝 익혀 완성합니다.'] },
+        steps:['애호박은 반달썰기하고 양파는 채 썰어 준비합니다.','기름 두른 팬에 애호박과 양파를 2분 볶다가 소금(또는 간장)으로 간합니다.','대파와 다진마늘을 넣고 물 2큰술 둘러 살짝 익혀 완성합니다.'] },
       { id:'r13', emoji:'🌭', name:'추억의 소시지야채볶음 (소야)', time:10, level:'초급', desc:'소시지와 양파만 있으면 완벽한 밥반찬·안주',
         ingredients:['소시지','양파','대파'],
         steps:['소시지에 칼집을 내고 양파는 한입 크기로 썹니다.','기름 두른 팬에 양파와 소시지를 노릇하게 볶습니다.','케첩 2큰술, 간장 0.5큰술, 설탕 0.5큰술을 넣고 윤기나게 볶아 완성합니다.'] },
       { id:'r14', emoji:'🍅', name:'폭신 토마토 달걀볶음 (토달볶)', time:8, level:'초급', desc:'임박 방울토마토 구출 1순위 건강 볶음 요리',
         ingredients:['방울토마토','계란','대파'],
         steps:['계란 2~3개를 풀어 팬에 80%만 스크램블해 잠시 덜어둡니다.','같은 팬에 대파와 반 자른 방울토마토, 소금 한 꼬집(또는 굴소스)을 넣고 1분 볶습니다.','계란을 다시 넣고 30초만 부드럽게 섞어 완성합니다.'] },
-      { id:'r15', emoji:'🥛', name:'꾸덕 우유 크림 리조또', time:10, level:'초급', desc:'남은 우유 200ml를 근사한 한 끼로 변신',
-        ingredients:['우유','햇반','양파','소시지'],
-        steps:['팬에 잘게 썬 양파와 소시지를 2분간 볶습니다.','우유 200ml와 햇반을 넣고 중약불에서 저어가며 걸쭉하게 졸입니다.','소금·후추(치즈가 있다면 1장)를 넣어 마무리합니다.'] },
+      { id:'r15', emoji:'🥛', name:'꾸덕 우유 치즈 리조또', time:10, level:'초급', desc:'남은 우유·치즈·베이컨을 근사한 한 끼로 변신',
+        ingredients:['우유','햇반','양파','베이컨','치즈'],
+        steps:['팬에 잘게 썬 양파와 베이컨(또는 소시지)을 2분간 볶습니다.','우유 200ml와 햇반을 넣고 중약불에서 저어가며 걸쭉하게 졸입니다.','치즈 1장과 후추를 넣어 녹여 마무리합니다.'] },
       { id:'r16', emoji:'🥟', name:'초스피드 만두국', time:10, level:'초초급', desc:'냉동만두와 계란, 대파로 끓이는 뜨끈한 한 그릇',
         ingredients:['냉동만두','계란','대파'],
         steps:['냄비에 물 500ml와 국간장(또는 진간장) 1.5큰술을 넣고 끓입니다.','냉동만두 5~6알을 넣고 4분 끓입니다.','계란 1개를 풀어 빙 둘러 붓고 대파와 후추를 뿌려 완성합니다.'] },
@@ -1076,21 +1375,21 @@
       { id:'r21', emoji:'🍗', name:'고단백 닭가슴살 대파볶음밥', time:10, level:'초급', desc:'운동하는 자취생을 위한 깔끔한 한 그릇',
         ingredients:['닭가슴살','햇반','계란','대파','양파'],
         steps:['잘게 썬 닭가슴살과 양파, 대파를 팬에 노릇하게 볶습니다.','계란을 스크램블한 뒤 햇반과 간장 1큰술을 넣고 센 불에 볶아 완성합니다.'] },
-      { id:'r22', emoji:'🍲', name:'얼큰 애호박 두부찌개', time:15, level:'초급', desc:'애호박과 두부를 한 번에 구출하는 뜨끈한 찌개',
-        ingredients:['애호박','두부','양파','대파'],
-        steps:['냄비에 물 400ml와 된장(또는 고추장) 1큰술, 다진마늘을 풀어 끓입니다.','썬 애호박과 양파를 넣고 5분 끓인 뒤 두부와 대파를 넣어 3분 더 끓입니다.'] }
+      { id:'r22', emoji:'🥓', name:'베이컨 치즈 토스트', time:8, level:'초초급', desc:'식빵·베이컨·치즈·계란으로 카페 브런치 느낌',
+        ingredients:['식빵','베이컨','치즈','계란'],
+        steps:['팬에 베이컨을 바삭하게 굽고 계란 프라이를 만듭니다.','노릇하게 구운 식빵 사이에 치즈, 계란, 베이컨을 끼워 반으로 잘라 완성합니다.'] }
     ];
 
     /* =========================================================================
-       2. 전역 상태 & 비동기 사진 저장소 (Non-Blocking localStorage + IndexedDB)
+       2. 전역 상태 & 테마 엔진 (시스템 자동 / 라이트 / 다크)
        ========================================================================= */
     const LS_KEYS = {
-      ITEMS:    'freshroom_v2_items',
-      SHOPPING: 'freshroom_v2_shopping',
-      HISTORY:  'freshroom_v2_history',
-      SETTINGS: 'freshroom_v2_settings',
-      INIT:     'freshroom_v2_initialized',
-      PHOTO_PFX:'freshroom_v2_photo_'
+      ITEMS:     'freshroom_v2_items',
+      SHOPPING:  'freshroom_v2_shopping',
+      HISTORY:   'freshroom_v2_history',
+      SETTINGS:  'freshroom_v2_settings',
+      INIT:      'freshroom_v2_initialized',
+      PHOTO_PFX: 'freshroom_v2_photo_'
     };
 
     const state = {
@@ -1098,23 +1397,22 @@
       shopping: [],
       history: [],
       settings: {
+        themeMode: 'system', // 'system' | 'light' | 'dark'
         alertThreshold: 3,
         pushEnabled: false,
         soundEnabled: true,
-        viewMode: 'LIST', // LIST | GRID
+        viewMode: 'LIST',    // 'LIST' | 'GRID'
+        sortBy: 'EXPIRY',    // 'EXPIRY' | 'NEWEST' | 'NAME'
         dismissedAlertDate: null
       },
-      // 인메모리 사진 캐시 (즉시 렌더링용)
       photos: {},
-      // UI 상태
       activeTab: 'fridge',
-      kpiFilter: 'ALL',     // ALL | URGENT | EXPIRED
-      storageFilter: 'ALL', // ALL | FRIDGE | FREEZER | PANTRY
+      kpiFilter: 'ALL',
+      storageFilter: 'ALL',
       recipeFilter: 'URGENT',
       calYear: new Date().getFullYear(),
       calMonth: new Date().getMonth(),
       calSelectedDate: '',
-      // 모달 편집 상태
       formStorage: 'FRIDGE',
       formOpened: false,
       formRemaining: 100,
@@ -1125,7 +1423,53 @@
       undoSnapshot: null
     };
 
-    // IndexedDB 핸들 (UI 초기화를 절대 막지 않고 백그라운드에서 연결)
+    function getResolvedTheme(mode) {
+      const m = mode || state.settings.themeMode || 'system';
+      if (m === 'dark') return 'dark';
+      if (m === 'light') return 'light';
+      return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    }
+
+    function applyTheme(mode = state.settings.themeMode, persist = false) {
+      state.settings.themeMode = mode || 'system';
+      const resolved = getResolvedTheme(state.settings.themeMode);
+      const isDark = resolved === 'dark';
+
+      document.documentElement.setAttribute('data-theme', resolved);
+
+      const meta = document.getElementById('metaThemeColor');
+      if (meta) meta.setAttribute('content', isDark ? '#0f1419' : '#10b981');
+
+      // 상단 원터치 토글 아이콘: 다크 상태에서는 ☀️(라이트로 전환), 라이트 상태에서는 🌙(다크로 전환)
+      const iconEl = document.getElementById('headerThemeIcon');
+      if (iconEl) iconEl.textContent = isDark ? '☀️' : '🌙';
+
+      // 리포트 탭 테마 설정 버튼 상태 동기화
+      syncThemeSettingsUI(resolved);
+
+      if (persist) saveStateSync();
+    }
+
+    function syncThemeSettingsUI(resolved) {
+      const mode = state.settings.themeMode || 'system';
+      const labelEl = document.getElementById('currentThemeLabel');
+      if (labelEl) {
+        const modeTxt = mode === 'system'
+          ? `시스템 자동 (${resolved === 'dark' ? '다크' : '라이트'})`
+          : (mode === 'dark' ? '다크 모드' : '라이트 모드');
+        labelEl.textContent = modeTxt;
+      }
+      document.querySelectorAll('.theme-mode-btn').forEach(btn => {
+        const active = btn.dataset.themeMode === mode;
+        btn.className = active
+          ? 'theme-mode-btn touch-44 rounded-2xl text-xs font-extrabold flex flex-col items-center justify-center py-2 gap-0.5 btn-choice-active'
+          : 'theme-mode-btn touch-44 rounded-2xl text-xs font-bold flex flex-col items-center justify-center py-2 gap-0.5 btn-choice-idle';
+      });
+    }
+
+    /* =========================================================================
+       3. Non-Blocking 저장소 (동기 localStorage + 백그라운드 IndexedDB 사진)
+       ========================================================================= */
     const IDB_NAME = 'FreshRoomPhotosDB_v2';
     const IDB_STORE = 'photos';
     let idb = null;
@@ -1170,7 +1514,6 @@
 
     function savePhotoAsync(itemId, dataUrl) {
       if (!dataUrl) {
-        delete state.photos[itemId];
         deletePhotoAsync(itemId);
         return;
       }
@@ -1250,7 +1593,6 @@
       }
     }
 
-    // 동기식 localStorage 저장 (버튼 클릭 시 0ms 즉시 반영)
     function saveStateSync() {
       try {
         localStorage.setItem(LS_KEYS.ITEMS, JSON.stringify(state.items));
@@ -1265,9 +1607,7 @@
 
     function loadStateSync() {
       let initialized = false;
-      try {
-        initialized = localStorage.getItem(LS_KEYS.INIT) === '1';
-      } catch (e) {}
+      try { initialized = localStorage.getItem(LS_KEYS.INIT) === '1'; } catch (e) {}
 
       if (!initialized) {
         state.items = buildSampleItems();
@@ -1313,7 +1653,7 @@
         {
           id: 'sample_greenonion', name: '대파', emoji: '🧅', hasPhoto: false,
           storage: 'FRIDGE', expiry: addDays(today, -1), createdDate: addDays(today, -7),
-          opened: true, qty: '1단', remaining: 25, price: 2500, memo: '상태 확인 후 송송 썰어 냉동 추천', createdAt: Date.now() - 2000
+          opened: true, qty: '1단', remaining: 25, price: 2500, memo: '송송 썰어 냉동 보관 추천', createdAt: Date.now() - 2000
         },
         {
           id: 'sample_egg', name: '무항생제 계란', emoji: '🥚', hasPhoto: false,
@@ -1324,7 +1664,7 @@
     }
 
     /* =========================================================================
-       3. 날짜 / 포맷 / D-Day 계산 유틸리티
+       4. 날짜 / 포맷 / D-Day 계산 유틸리티
        ========================================================================= */
     function getTodayStr() {
       const d = new Date();
@@ -1370,18 +1710,18 @@
     function getDdayBadgeInfo(dday) {
       const th = state.settings.alertThreshold || 3;
       if (dday < 0) {
-        return { text: `D+${Math.abs(dday)} 경과`, short: `D+${Math.abs(dday)}`, cls: 'bg-rose-500 text-white', border: 'border-rose-300', bar: 'bg-rose-500' };
+        return { text: `D+${Math.abs(dday)} 경과`, short: `D+${Math.abs(dday)}`, cls: 'bg-rose-500 text-white', cardClass: 'surface-card-expired', bar: 'bg-rose-500' };
       }
       if (dday === 0) {
-        return { text: 'D-Day 오늘', short: 'D-Day', cls: 'bg-rose-500 text-white', border: 'border-rose-300', bar: 'bg-rose-500' };
+        return { text: 'D-Day 오늘', short: 'D-Day', cls: 'bg-rose-500 text-white', cardClass: 'surface-card-expired', bar: 'bg-rose-500' };
       }
       if (dday <= th) {
-        return { text: `D-${dday} 임박`, short: `D-${dday}`, cls: 'bg-amber-500 text-white', border: 'border-amber-300', bar: 'bg-amber-500' };
+        return { text: `D-${dday} 임박`, short: `D-${dday}`, cls: 'bg-amber-500 text-white', cardClass: 'surface-card-urgent', bar: 'bg-amber-500' };
       }
       if (dday <= th + 4) {
-        return { text: `D-${dday}`, short: `D-${dday}`, cls: 'bg-amber-100 text-amber-800', border: 'border-slate-200', bar: 'bg-amber-400' };
+        return { text: `D-${dday}`, short: `D-${dday}`, cls: 'soft-amber', cardClass: 'surface-card', bar: 'bg-amber-400' };
       }
-      return { text: `D-${dday}`, short: `D-${dday}`, cls: 'bg-emerald-100 text-emerald-700', border: 'border-slate-200', bar: 'bg-emerald-500' };
+      return { text: `D-${dday}`, short: `D-${dday}`, cls: 'soft-emerald', cardClass: 'surface-card', bar: 'bg-emerald-500' };
     }
 
     function getUrgentItems() {
@@ -1400,7 +1740,7 @@
     }
 
     /* =========================================================================
-       4. Web Audio 차임벨 & 브라우저 알림 / 인앱 배너
+       5. Web Audio 차임벨 & 브라우저 알림 / 인앱 배너
        ========================================================================= */
     function playChime(kind = 'alert') {
       if (!state.settings.soundEnabled) return;
@@ -1442,7 +1782,7 @@
     }
 
     /* =========================================================================
-       5. 이미지 캔버스 압축 (max 480px JPEG 0.72)
+       6. 이미지 캔버스 압축 (max 480px JPEG 0.72)
        ========================================================================= */
     function compressImage(file) {
       return new Promise((resolve, reject) => {
@@ -1483,7 +1823,7 @@
     }
 
     /* =========================================================================
-       6. 공통 모달 열기/닫기 & 토스트 (닫힌 모달은 무조건 display:none; pointer-events:none)
+       7. 모달 / 토스트 / 확인 다이얼로그
        ========================================================================= */
     function openModal(id) {
       const el = document.getElementById(id);
@@ -1534,7 +1874,7 @@
     }
 
     /* =========================================================================
-       7. 탭 전환 & 배지 갱신
+       8. 탭 전환 & 배지 갱신
        ========================================================================= */
     function switchTab(tabName) {
       state.activeTab = tabName;
@@ -1544,11 +1884,10 @@
 
       document.querySelectorAll('.nav-btn').forEach(btn => {
         const active = btn.dataset.nav === tabName;
-        btn.classList.toggle('text-emerald-600', active);
-        btn.classList.toggle('text-slate-400', !active);
+        btn.classList.toggle('nav-active', active);
+        btn.classList.toggle('nav-idle', !active);
       });
 
-      // FAB는 냉장고·달력 탭에서만 노출
       const fab = document.getElementById('fabAddBtn');
       if (tabName === 'fridge' || tabName === 'calendar') fab.classList.remove('is-hidden');
       else fab.classList.add('is-hidden');
@@ -1589,7 +1928,7 @@
     }
 
     /* =========================================================================
-       8. TAB 1: 냉장고 (홈) 렌더링
+       9. TAB 1: 냉장고 (홈) 렌더링
        ========================================================================= */
     function renderFridgeTab() {
       const th = state.settings.alertThreshold || 3;
@@ -1624,13 +1963,9 @@
         uBanner.classList.add('hidden');
       }
 
-      // KPI 활성 테두리
+      // KPI 활성 강조
       document.querySelectorAll('.kpi-card').forEach(btn => {
-        const active = btn.dataset.kpi === state.kpiFilter;
-        btn.classList.toggle('border-2', active);
-        btn.classList.toggle('border-emerald-500', active);
-        btn.classList.toggle('border', !active);
-        btn.classList.toggle('border-slate-200', !active);
+        btn.classList.toggle('kpi-card-active', btn.dataset.kpi === state.kpiFilter);
       });
 
       // 보관 탭 카운트 & 스타일
@@ -1640,13 +1975,15 @@
         if (cntEl) cntEl.textContent = zoneCnt[z] ?? 0;
         const active = state.storageFilter === z;
         btn.className = active
-          ? 'storage-tab touch-44 rounded-2xl px-2 text-xs font-extrabold bg-slate-900 text-white shadow-sm transition'
-          : 'storage-tab touch-44 rounded-2xl px-2 text-xs font-bold bg-white text-slate-600 border border-slate-200 transition';
+          ? 'storage-tab touch-44 rounded-2xl px-1.5 text-xs font-extrabold btn-pill-active transition'
+          : 'storage-tab touch-44 rounded-2xl px-1.5 text-xs font-bold btn-pill-idle transition';
       });
 
-      // 검색 / 사진뷰 토글 상태
+      // 검색 / 정렬 / 뷰 전환
       const q = document.getElementById('fridgeSearchInput').value.trim().toLowerCase();
       document.getElementById('fridgeSearchClearBtn').classList.toggle('hidden', !q);
+      document.getElementById('fridgeSortSelect').value = state.settings.sortBy || 'EXPIRY';
+
       const isGrid = state.settings.viewMode === 'GRID';
       document.getElementById('viewToggleIcon').textContent = isGrid ? '📋' : '📸';
       document.getElementById('viewToggleLabel').textContent = isGrid ? '목록뷰' : '사진뷰';
@@ -1664,7 +2001,7 @@
         filterBar.classList.remove('flex');
       }
 
-      // 필터링 + 임박순 정렬
+      // 필터링 + 정렬
       const list = state.items.filter(it => {
         if (state.storageFilter !== 'ALL' && it.storage !== state.storageFilter) return false;
         const d = calcDday(it.expiry);
@@ -1675,16 +2012,21 @@
           if (!hay.includes(q)) return false;
         }
         return true;
-      }).sort((a, b) => a.expiry.localeCompare(b.expiry) || (b.createdAt - a.createdAt));
+      }).sort((a, b) => {
+        const sortBy = state.settings.sortBy || 'EXPIRY';
+        if (sortBy === 'NEWEST') return (b.createdAt || 0) - (a.createdAt || 0);
+        if (sortBy === 'NAME') return a.name.localeCompare(b.name, 'ko');
+        return a.expiry.localeCompare(b.expiry) || ((b.createdAt || 0) - (a.createdAt || 0));
+      });
 
       const container = document.getElementById('fridgeContainer');
       if (list.length === 0) {
         container.className = 'space-y-3';
         container.innerHTML = `
-          <div class="rounded-3xl bg-white border border-dashed border-slate-300 p-9 text-center">
+          <div class="surface-empty rounded-3xl p-9 text-center">
             <div class="text-4xl mb-2">🍽️</div>
-            <p class="text-sm font-extrabold text-slate-800">표시할 식재료가 없어요</p>
-            <p class="text-xs text-slate-500 mt-1">위의 <b>＋ 식재료 빠르게 추가하기</b> 버튼을 눌러 등록해 보세요!</p>
+            <p class="text-sm font-extrabold text-main">표시할 식재료가 없어요</p>
+            <p class="text-xs text-muted-c mt-1">위의 <b>＋ 식재료 빠르게 추가하기</b> 버튼을 눌러 등록해 보세요!</p>
           </div>
         `;
         return;
@@ -1701,21 +2043,21 @@
             ? `<img src="${photo}" alt="${esc(it.name)}" class="w-full h-full object-cover" />`
             : `<span class="text-5xl">${esc(it.emoji || '🥗')}</span>`;
           return `
-            <article class="rounded-3xl bg-white border ${badge.border} overflow-hidden shadow-card flex flex-col">
+            <article class="${badge.cardClass} rounded-3xl overflow-hidden flex flex-col">
               <button type="button" data-action="lightbox" data-id="${it.id}"
-                class="relative aspect-[4/3] w-full bg-slate-100 flex items-center justify-center overflow-hidden">
+                class="relative aspect-[4/3] w-full flex items-center justify-center overflow-hidden" style="background-color: var(--bg-surface-2);">
                 ${visual}
                 <span class="absolute top-2 right-2 px-2 py-0.5 rounded-xl text-[11px] font-extrabold ${badge.cls}">${badge.short}</span>
                 <span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-lg bg-slate-900/75 text-white text-[10px] font-bold">${zone.emoji} ${zone.label}</span>
               </button>
               <div class="p-3 flex-1 flex flex-col justify-between gap-2">
                 <div>
-                  <div class="text-xs font-extrabold text-slate-900 truncate">${esc(it.name)}</div>
-                  <div class="text-[11px] text-slate-500 mt-0.5">${fmtShortDate(it.expiry)} · ${it.remaining ?? 100}%</div>
+                  <div class="text-xs font-extrabold text-main truncate">${esc(it.name)}</div>
+                  <div class="text-[11px] text-muted-c mt-0.5">${fmtShortDate(it.expiry)} · ${it.remaining ?? 100}%</div>
                 </div>
                 <div class="flex gap-1.5">
-                  <button type="button" data-action="consume" data-id="${it.id}" class="flex-1 min-h-[44px] rounded-xl bg-emerald-50 text-emerald-700 text-xs font-extrabold">✅ 먹음</button>
-                  <button type="button" data-action="edit" data-id="${it.id}" class="w-11 min-h-[44px] rounded-xl bg-slate-100 text-slate-700 text-sm flex items-center justify-center">✏️</button>
+                  <button type="button" data-action="consume" data-id="${it.id}" class="soft-emerald flex-1 min-h-[44px] rounded-xl text-xs font-extrabold">✅ 먹음</button>
+                  <button type="button" data-action="edit" data-id="${it.id}" class="btn-neutral w-11 min-h-[44px] rounded-xl text-sm flex items-center justify-center">✏️</button>
                 </div>
               </div>
             </article>
@@ -1737,23 +2079,23 @@
           : `<span class="text-3xl">${esc(it.emoji || '🥗')}</span>`;
 
         return `
-          <article class="rounded-3xl bg-white border ${badge.border} p-3.5 shadow-card">
+          <article class="${badge.cardClass} rounded-3xl p-3.5">
             <div class="flex items-start gap-3">
               <button type="button" data-action="lightbox" data-id="${it.id}" aria-label="사진 크게 보기"
-                class="relative w-16 h-16 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
+                class="relative w-16 h-16 rounded-2xl border border-main-c flex items-center justify-center overflow-hidden shrink-0" style="background-color: var(--bg-surface-2);">
                 ${thumb}
-                ${photo ? `<span class="absolute bottom-0.5 right-0.5 w-5 h-5 rounded-md bg-slate-900/70 text-white text-[10px] flex items-center justify-center">🔍</span>` : ''}
+                ${photo ? `<span class="absolute bottom-0.5 right-0.5 w-5 h-5 rounded-md bg-slate-900/75 text-white text-[10px] flex items-center justify-center">🔍</span>` : ''}
               </button>
 
               <div class="flex-1 min-w-0">
                 <div class="flex items-start justify-between gap-2">
                   <div class="min-w-0">
                     <div class="flex items-center gap-1.5 flex-wrap">
-                      <h3 class="text-[15px] font-extrabold text-slate-900 truncate">${esc(it.name)}</h3>
-                      ${it.opened ? `<span class="px-1.5 py-0.5 rounded-md bg-sky-100 text-sky-700 text-[10px] font-extrabold">🔓개봉</span>` : ''}
+                      <h3 class="text-[15px] font-extrabold text-main truncate">${esc(it.name)}</h3>
+                      ${it.opened ? `<span class="soft-sky px-1.5 py-0.5 rounded-md text-[10px] font-extrabold">🔓개봉</span>` : ''}
                     </div>
-                    <div class="mt-1 flex items-center gap-1.5 flex-wrap text-[11px] font-semibold text-slate-500">
-                      <span class="px-1.5 py-0.5 rounded-md border text-[10px] font-bold ${zone.badge}">${zone.emoji} ${zone.label}</span>
+                    <div class="mt-1 flex items-center gap-1.5 flex-wrap text-[11px] font-semibold text-muted-c">
+                      <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold ${zone.badgeClass}">${zone.emoji} ${zone.label}</span>
                       <span>${esc(it.qty || '1개')}</span>
                       ${it.price ? `<span>· ${fmtKRW(it.price)}</span>` : ''}
                     </div>
@@ -1763,11 +2105,11 @@
 
                 <!-- 소비기한 & 잔량 바 -->
                 <div class="mt-2.5">
-                  <div class="flex items-center justify-between text-[11px] text-slate-500 mb-1">
-                    <span class="truncate">기한 <b class="text-slate-700">${fmtShortDate(it.expiry)}</b>${it.memo ? ` · ${esc(it.memo)}` : ''}</span>
-                    <span class="shrink-0 font-bold text-slate-700 ml-2">잔량 ${rem}%</span>
+                  <div class="flex items-center justify-between text-[11px] text-muted-c mb-1">
+                    <span class="truncate">기한 <b class="text-sub">${fmtShortDate(it.expiry)}</b>${it.memo ? ` · ${esc(it.memo)}` : ''}</span>
+                    <span class="shrink-0 font-bold text-sub ml-2">잔량 ${rem}%</span>
                   </div>
-                  <div class="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                  <div class="progress-track h-1.5 w-full rounded-full overflow-hidden">
                     <div class="h-full rounded-full ${badge.bar}" style="width:${Math.max(8, rem)}%"></div>
                   </div>
                 </div>
@@ -1775,29 +2117,29 @@
             </div>
 
             <!-- 하단 원터치 액션 바 (모든 버튼 min-height 44px) -->
-            <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center gap-1.5">
+            <div class="mt-3 pt-2.5 border-t border-sub-c flex items-center gap-1.5">
               <button type="button" data-action="consume" data-id="${it.id}"
-                class="flex-1 min-h-[44px] rounded-xl bg-emerald-50 text-emerald-700 text-xs font-extrabold">
+                class="soft-emerald flex-1 min-h-[44px] rounded-xl text-xs font-extrabold">
                 ✅ 먹음
               </button>
               ${canFreeze ? `
                 <button type="button" data-action="freeze" data-id="${it.id}"
-                  class="flex-1 min-h-[44px] rounded-xl bg-indigo-50 text-indigo-700 text-xs font-extrabold">
+                  class="soft-indigo flex-1 min-h-[44px] rounded-xl text-xs font-extrabold">
                   🧊 냉동(+30일)
                 </button>
               ` : ''}
               ${!it.opened ? `
                 <button type="button" data-action="open" data-id="${it.id}"
-                  class="min-h-[44px] px-2.5 rounded-xl bg-sky-50 text-sky-700 text-xs font-extrabold">
+                  class="soft-sky min-h-[44px] px-2.5 rounded-xl text-xs font-extrabold">
                   🔓 개봉
                 </button>
               ` : ''}
               <button type="button" data-action="edit" data-id="${it.id}" aria-label="수정"
-                class="w-11 min-h-[44px] rounded-xl bg-slate-100 text-slate-700 text-sm flex items-center justify-center shrink-0">
+                class="btn-neutral w-11 min-h-[44px] rounded-xl text-sm flex items-center justify-center shrink-0">
                 ✏️
               </button>
               <button type="button" data-action="waste" data-id="${it.id}" aria-label="버림"
-                class="w-11 min-h-[44px] rounded-xl bg-rose-50 text-rose-600 text-sm flex items-center justify-center shrink-0">
+                class="soft-rose w-11 min-h-[44px] rounded-xl text-sm flex items-center justify-center shrink-0">
                 🗑️
               </button>
             </div>
@@ -1807,7 +2149,7 @@
     }
 
     /* =========================================================================
-       9. 식재료 원터치 액션 (먹음 / 버림 / 냉동 / 개봉 / 실행취소)
+       10. 식재료 원터치 액션 (먹음 / 버림 / 냉동 / 개봉 / 실행취소)
        ========================================================================= */
     function handleItemFinish(id, action) {
       const idx = state.items.findIndex(i => i.id === id);
@@ -1921,23 +2263,21 @@
     }
 
     /* =========================================================================
-       10. 식재료 추가/수정 모달 (명시적 JS 검증 + 안드로이드 키보드 안전)
+       11. 식재료 추가/수정 모달
        ========================================================================= */
     function initFoodModalStaticUI() {
-      // 프리셋 칩 렌더링
       const pBox = document.getElementById('presetChipsContainer');
       pBox.innerHTML = PRESETS.map((p, idx) => `
         <button type="button" data-preset="${idx}"
-          class="preset-chip min-h-[44px] px-3.5 rounded-full bg-slate-100 border border-slate-200 text-slate-800 text-xs font-extrabold shrink-0">
+          class="preset-chip btn-neutral min-h-[44px] px-3.5 rounded-full text-xs font-extrabold shrink-0">
           ${p.emoji} ${p.name}
         </button>
       `).join('');
 
-      // 이모지 칩 렌더링
       const eBox = document.getElementById('emojiPickerRow');
       eBox.innerHTML = QUICK_EMOJIS.map(em => `
         <button type="button" data-emoji="${em}"
-          class="emoji-chip w-11 h-11 rounded-xl bg-white border border-slate-200 text-xl flex items-center justify-center shrink-0">
+          class="emoji-chip btn-choice-idle w-11 h-11 rounded-xl text-xl flex items-center justify-center shrink-0">
           ${em}
         </button>
       `).join('');
@@ -2043,8 +2383,8 @@
       document.querySelectorAll('.fstorage-btn').forEach(btn => {
         const active = btn.dataset.fstorage === zone;
         btn.className = active
-          ? 'fstorage-btn min-h-[46px] rounded-2xl text-xs font-extrabold border-2 border-emerald-500 bg-emerald-50 text-emerald-700'
-          : 'fstorage-btn min-h-[46px] rounded-2xl text-xs font-bold border border-slate-200 bg-white text-slate-600';
+          ? 'fstorage-btn min-h-[46px] rounded-2xl text-xs font-extrabold btn-choice-active'
+          : 'fstorage-btn min-h-[46px] rounded-2xl text-xs font-bold btn-choice-idle';
       });
       updateOpenedTipUI();
     }
@@ -2055,8 +2395,8 @@
       document.querySelectorAll('.frem-btn').forEach(btn => {
         const active = Number(btn.dataset.rem) === Number(val);
         btn.className = active
-          ? 'frem-btn min-h-[44px] rounded-xl text-xs font-extrabold border-2 border-emerald-500 bg-emerald-50 text-emerald-700'
-          : 'frem-btn min-h-[44px] rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600';
+          ? 'frem-btn min-h-[44px] rounded-xl text-xs font-extrabold btn-choice-active'
+          : 'frem-btn min-h-[44px] rounded-xl text-xs font-bold btn-choice-idle';
       });
     }
 
@@ -2065,11 +2405,11 @@
       const uBtn = document.getElementById('formUnopenedBtn');
       const oBtn = document.getElementById('formOpenedBtn');
       uBtn.className = !state.formOpened
-        ? 'min-h-[44px] px-3 rounded-xl bg-white border-2 border-slate-800 text-slate-900 text-xs font-extrabold'
-        : 'min-h-[44px] px-3 rounded-xl bg-white border border-slate-200 text-slate-500 text-xs font-bold';
+        ? 'min-h-[44px] px-3 rounded-xl text-xs font-extrabold btn-pill-active'
+        : 'min-h-[44px] px-3 rounded-xl text-xs font-bold btn-choice-idle';
       oBtn.className = state.formOpened
         ? 'min-h-[44px] px-3 rounded-xl bg-sky-500 text-white border-2 border-sky-500 text-xs font-extrabold'
-        : 'min-h-[44px] px-3 rounded-xl bg-white border border-slate-200 text-slate-500 text-xs font-bold';
+        : 'min-h-[44px] px-3 rounded-xl text-xs font-bold btn-choice-idle';
       updateOpenedTipUI();
     }
 
@@ -2092,12 +2432,11 @@
       const el = document.getElementById('formDdayPreview');
       if (!val) { el.textContent = ''; return; }
       const d = calcDday(val);
-      if (d < 0) { el.textContent = `D+${Math.abs(d)} (이미 경과)`; el.className = 'text-xs font-extrabold text-rose-500'; }
-      else if (d === 0) { el.textContent = 'D-Day (오늘까지)'; el.className = 'text-xs font-extrabold text-rose-500'; }
-      else { el.textContent = `D-${d} (${fmtShortDate(val)})`; el.className = 'text-xs font-extrabold text-emerald-600'; }
+      if (d < 0) { el.textContent = `D+${Math.abs(d)} (이미 경과)`; el.style.color = 'var(--rose-soft-text)'; }
+      else if (d === 0) { el.textContent = 'D-Day (오늘까지)'; el.style.color = 'var(--rose-soft-text)'; }
+      else { el.textContent = `D-${d} (${fmtShortDate(val)})`; el.style.color = 'var(--accent-soft-text)'; }
     }
 
-    // 명시적 JS 클릭 검증 & 저장 (HTML5 required 무반응 버그 완전 방지)
     function saveFoodFromModal() {
       const nameEl = document.getElementById('inputFoodName');
       const expiryEl = document.getElementById('inputExpiryDate');
@@ -2106,7 +2445,7 @@
 
       if (!name) {
         nameEl.classList.remove('input-error');
-        void nameEl.offsetWidth; // 리플로우로 흔들림 재트리거
+        void nameEl.offsetWidth;
         nameEl.classList.add('input-error');
         nameEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
         nameEl.focus();
@@ -2187,7 +2526,7 @@
     }
 
     /* =========================================================================
-       11. 🚨 D-3 임박 알람 모달 & 라이트박스
+       12. 🚨 임박 알람 모달 & 🖼️ 라이트박스 (교체/삭제)
        ========================================================================= */
     function openUrgentModal(manual = false) {
       const list = getUrgentItems();
@@ -2207,7 +2546,7 @@
     function renderUrgentListContent(list) {
       const box = document.getElementById('urgentModalList');
       if (list.length === 0) {
-        box.innerHTML = `<div class="py-10 text-center text-sm font-bold text-slate-500">모든 식재료가 신선해요 🌿</div>`;
+        box.innerHTML = `<div class="py-10 text-center text-sm font-bold text-muted-c">모든 식재료가 신선해요 🌿</div>`;
         return;
       }
       box.innerHTML = list.map(it => {
@@ -2218,21 +2557,21 @@
           : `<span class="text-2xl">${esc(it.emoji || '🥗')}</span>`;
         const canFreeze = it.storage !== 'FREEZER';
         return `
-          <div class="rounded-2xl bg-slate-50 border ${badge.border} p-3 space-y-2.5">
+          <div class="surface-soft rounded-2xl p-3 space-y-2.5">
             <div class="flex items-center gap-2.5">
-              <div class="w-12 h-12 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">${thumb}</div>
+              <div class="w-12 h-12 rounded-xl border border-main-c flex items-center justify-center overflow-hidden shrink-0" style="background-color: var(--bg-surface);">${thumb}</div>
               <div class="flex-1 min-w-0">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-sm font-extrabold text-slate-900 truncate">${esc(it.name)}</span>
+                  <span class="text-sm font-extrabold text-main truncate">${esc(it.name)}</span>
                   <span class="shrink-0 px-2 py-0.5 rounded-lg text-[11px] font-extrabold ${badge.cls}">${badge.text}</span>
                 </div>
-                <div class="text-xs text-slate-500 mt-0.5">${fmtShortDate(it.expiry)}까지 · ${STORAGE_META[it.storage]?.label || '냉장'}</div>
+                <div class="text-xs text-muted-c mt-0.5">${fmtShortDate(it.expiry)}까지 · ${STORAGE_META[it.storage]?.label || '냉장'}</div>
               </div>
             </div>
             <div class="flex gap-1.5">
-              <button type="button" data-uact="consume" data-id="${it.id}" class="flex-1 min-h-[44px] rounded-xl bg-emerald-500 text-white text-xs font-extrabold">✅ 먹음</button>
+              <button type="button" data-uact="consume" data-id="${it.id}" class="flex-1 min-h-[44px] rounded-xl bg-emerald-500 text-white text-xs font-extrabold">✅ 오늘 먹음</button>
               ${canFreeze ? `<button type="button" data-uact="freeze" data-id="${it.id}" class="flex-1 min-h-[44px] rounded-xl bg-indigo-500 text-white text-xs font-extrabold">🧊 냉동(+30일)</button>` : ''}
-              <button type="button" data-uact="waste" data-id="${it.id}" class="px-3.5 min-h-[44px] rounded-xl bg-rose-100 text-rose-600 text-xs font-extrabold">🗑️ 버림</button>
+              <button type="button" data-uact="waste" data-id="${it.id}" class="soft-rose px-3.5 min-h-[44px] rounded-xl text-xs font-extrabold">🗑️ 버림</button>
             </div>
           </div>
         `;
@@ -2253,16 +2592,19 @@
       const photo = state.photos[id];
       const img = document.getElementById('lightboxImg');
       const em = document.getElementById('lightboxEmoji');
+      const delBtn = document.getElementById('lightboxDeletePhotoBtn');
 
       if (photo) {
         img.src = photo;
         img.classList.remove('hidden');
         em.classList.add('hidden');
+        delBtn.classList.remove('hidden');
       } else {
         img.src = '';
         img.classList.add('hidden');
         em.textContent = it.emoji || '🥗';
         em.classList.remove('hidden');
+        delBtn.classList.add('hidden');
       }
 
       const badge = getDdayBadgeInfo(calcDday(it.expiry));
@@ -2278,7 +2620,7 @@
     }
 
     /* =========================================================================
-       12. TAB 2: 📅 달력 렌더링
+       13. TAB 2: 📅 달력 렌더링
        ========================================================================= */
     function renderCalendarTab() {
       const y = state.calYear;
@@ -2313,13 +2655,22 @@
           return `<span class="w-1.5 h-1.5 rounded-full ${col}"></span>`;
         }).join('');
 
-        const txtCol = isSel ? 'text-white' : (dow === 0 ? 'text-rose-500' : (dow === 6 ? 'text-sky-500' : 'text-slate-700'));
-        const bgCol = isSel ? 'bg-emerald-500 shadow-sm' : (isToday ? 'bg-emerald-50 ring-1 ring-emerald-400' : 'bg-transparent');
+        let styleAttr = '';
+        let txtStyle = '';
+        if (isSel) {
+          styleAttr = 'background-color: #10b981; color: #ffffff;';
+          txtStyle = 'color: #ffffff;';
+        } else if (isToday) {
+          styleAttr = 'background-color: var(--accent-soft); border: 1.5px solid var(--accent);';
+          txtStyle = 'color: var(--accent-soft-text);';
+        } else {
+          txtStyle = dow === 0 ? 'color: var(--rose-soft-text);' : (dow === 6 ? 'color: var(--sky-soft-text);' : 'color: var(--text-primary);');
+        }
 
         html += `
-          <button type="button" data-caldate="${ds}"
-            class="cal-day-btn min-h-[46px] rounded-2xl ${bgCol} flex flex-col items-center justify-center gap-1">
-            <span class="text-xs font-extrabold leading-none ${txtCol}">${d}</span>
+          <button type="button" data-caldate="${ds}" style="${styleAttr}"
+            class="cal-day-btn min-h-[46px] rounded-2xl flex flex-col items-center justify-center gap-1">
+            <span class="text-xs font-extrabold leading-none" style="${txtStyle}">${d}</span>
             <div class="flex items-center gap-0.5 h-2">${dots}</div>
           </button>
         `;
@@ -2335,7 +2686,7 @@
 
       const listEl = document.getElementById('calDateList');
       if (selItems.length === 0) {
-        listEl.innerHTML = `<div class="rounded-2xl bg-slate-50 py-6 text-center text-xs font-semibold text-slate-400">등록된 식재료가 없어요 🌿</div>`;
+        listEl.innerHTML = `<div class="surface-soft rounded-2xl py-6 text-center text-xs font-semibold text-muted-c">등록된 식재료가 없어요 🌿</div>`;
         return;
       }
 
@@ -2344,12 +2695,12 @@
         const photo = state.photos[it.id];
         const thumb = photo ? `<img src="${photo}" alt="" class="w-full h-full object-cover" />` : `<span class="text-2xl">${esc(it.emoji || '🥗')}</span>`;
         return `
-          <div class="rounded-2xl bg-slate-50 border ${badge.border} p-3 flex items-center justify-between gap-2">
+          <div class="surface-soft rounded-2xl p-3 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
-              <div class="w-11 h-11 rounded-xl bg-white flex items-center justify-center overflow-hidden shrink-0">${thumb}</div>
+              <div class="w-11 h-11 rounded-xl border border-main-c flex items-center justify-center overflow-hidden shrink-0" style="background-color: var(--bg-surface);">${thumb}</div>
               <div class="min-w-0">
-                <div class="text-xs font-extrabold text-slate-900 truncate">${esc(it.name)}</div>
-                <div class="text-[11px] text-slate-500">${STORAGE_META[it.storage]?.emoji || '❄️'} ${STORAGE_META[it.storage]?.label || '냉장'}</div>
+                <div class="text-xs font-extrabold text-main truncate">${esc(it.name)}</div>
+                <div class="text-[11px] text-muted-c">${STORAGE_META[it.storage]?.emoji || '❄️'} ${STORAGE_META[it.storage]?.label || '냉장'}</div>
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
@@ -2362,7 +2713,7 @@
     }
 
     /* =========================================================================
-       13. TAB 3: 🍳 냉털 레시피 매칭
+       14. TAB 3: 🍳 냉털 레시피 매칭
        ========================================================================= */
     function matchIngredient(ing) {
       const key = ing.toLowerCase();
@@ -2373,7 +2724,9 @@
         '소시지': ['소시지','소세지','비엔나'],
         '방울토마토': ['토마토'],
         '냉동만두': ['만두','교자'],
-        '라면': ['라면','신라면','진라면']
+        '라면': ['라면','신라면','진라면'],
+        '치즈': ['치즈','체다','모짜렐라'],
+        '베이컨': ['베이컨']
       };
       const kws = aliases[key] || [key];
       const matches = state.items.filter(it => kws.some(kw => it.name.toLowerCase().includes(kw)));
@@ -2412,8 +2765,8 @@
       document.querySelectorAll('.rfilter-btn').forEach(btn => {
         const active = btn.dataset.rfilter === state.recipeFilter;
         btn.className = active
-          ? 'rfilter-btn touch-44 shrink-0 px-3.5 rounded-2xl text-xs font-extrabold bg-slate-900 text-white'
-          : 'rfilter-btn touch-44 shrink-0 px-3.5 rounded-2xl text-xs font-bold bg-white text-slate-600 border border-slate-200';
+          ? 'rfilter-btn touch-44 shrink-0 px-3.5 rounded-2xl text-xs font-extrabold btn-pill-active'
+          : 'rfilter-btn touch-44 shrink-0 px-3.5 rounded-2xl text-xs font-bold btn-pill-idle';
       });
 
       if (state.recipeFilter === 'READY') list = list.filter(r => r.rate >= 50);
@@ -2428,27 +2781,28 @@
 
       const box = document.getElementById('recipeList');
       if (list.length === 0) {
-        box.innerHTML = `<div class="rounded-3xl bg-white p-8 text-center text-xs font-bold text-slate-400">조건에 맞는 레시피가 없어요. '전체 22종'을 눌러보세요!</div>`;
+        box.innerHTML = `<div class="surface-card rounded-3xl p-8 text-center text-xs font-bold text-muted-c">조건에 맞는 레시피가 없어요. '전체 22종'을 눌러보세요!</div>`;
         return;
       }
 
       box.innerHTML = list.map(r => {
-        const rateBadge = r.rate >= 70 ? 'bg-emerald-500 text-white' : (r.rate >= 40 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-500');
+        const rateBadge = r.rate >= 70 ? 'bg-emerald-500 text-white' : (r.rate >= 40 ? 'soft-amber' : 'btn-neutral');
+        const cardCls = r.urgentCnt > 0 ? 'surface-card-urgent' : 'surface-card';
         return `
           <button type="button" data-recipeid="${r.id}"
-            class="recipe-card w-full text-left rounded-3xl bg-white border ${r.urgentCnt > 0 ? 'border-amber-300' : 'border-slate-200'} p-4 shadow-card">
+            class="recipe-card ${cardCls} w-full text-left rounded-3xl p-4">
             <div class="flex items-start gap-3">
-              <div class="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-2xl shrink-0">${r.emoji}</div>
+              <div class="surface-soft w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0">${r.emoji}</div>
               <div class="flex-1 min-w-0">
                 <div class="flex items-center justify-between gap-2">
-                  <h3 class="text-sm font-extrabold text-slate-900 truncate">${r.name}</h3>
+                  <h3 class="text-sm font-extrabold text-main truncate">${r.name}</h3>
                   <span class="shrink-0 px-2 py-0.5 rounded-xl text-[11px] font-extrabold ${rateBadge}">일치 ${r.rate}%</span>
                 </div>
-                <p class="text-xs text-slate-500 mt-0.5 truncate">${r.desc}</p>
+                <p class="text-xs text-muted-c mt-0.5 truncate">${r.desc}</p>
                 <div class="mt-2 flex items-center gap-1.5 flex-wrap">
-                  ${r.urgentCnt > 0 ? `<span class="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-600 text-[11px] font-extrabold">🔥 임박 ${r.urgentCnt}개 구출</span>` : ''}
-                  <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold">⏱️ ${r.time}분 · ${r.level}</span>
-                  <span class="text-[11px] font-bold text-emerald-600">보유 ${r.owned.length}/${r.ingredients.length}</span>
+                  ${r.urgentCnt > 0 ? `<span class="soft-rose px-2 py-0.5 rounded-lg text-[11px] font-extrabold">🔥 임박 ${r.urgentCnt}개 구출</span>` : ''}
+                  <span class="btn-neutral px-2 py-0.5 rounded-lg text-[11px] font-bold">⏱️ ${r.time}분 · ${r.level}</span>
+                  <span class="text-[11px] font-bold" style="color: var(--accent-soft-text);">보유 ${r.owned.length}/${r.ingredients.length}</span>
                 </div>
               </div>
             </div>
@@ -2468,19 +2822,19 @@
       document.getElementById('rmMeta').textContent = `⏱️ ${r.time}분 · ${r.level} · 재료 일치 ${r.rate}%`;
 
       const ownedHtml = r.owned.map(o => `
-        <span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-extrabold ${o.isUrgent ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-emerald-50 text-emerald-700'}">
+        <span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-extrabold ${o.isUrgent ? 'soft-amber' : 'soft-emerald'}">
           <span>${o.isUrgent ? '🔥' : '✅'}</span><span>${o.ing}</span>
         </span>
       `).join('');
 
       const missingHtml = r.missing.map(m => `
-        <span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-500 text-xs font-bold">
+        <span class="btn-neutral inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold">
           <span>⬜</span><span>${m}</span>
         </span>
       `).join('');
 
       const stepsHtml = r.steps.map((s, idx) => `
-        <li class="flex items-start gap-2.5 text-xs leading-relaxed text-slate-700">
+        <li class="flex items-start gap-2.5 text-xs leading-relaxed text-sub">
           <span class="w-5 h-5 rounded-full bg-emerald-500 text-white text-[11px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
           <span>${s}</span>
         </li>
@@ -2488,11 +2842,11 @@
 
       document.getElementById('rmBody').innerHTML = `
         <div>
-          <h4 class="text-xs font-extrabold text-slate-800 mb-2">🥬 냉장고 재료 자동 대조</h4>
+          <h4 class="text-xs font-extrabold text-main mb-2">🥬 냉장고 재료 자동 대조</h4>
           <div class="flex flex-wrap gap-1.5">${ownedHtml}${missingHtml}</div>
         </div>
-        <div class="rounded-2xl bg-slate-50 p-4">
-          <h4 class="text-xs font-extrabold text-slate-800 mb-3">👩‍🍳 초간단 1인분 조리법</h4>
+        <div class="surface-soft rounded-2xl p-4">
+          <h4 class="text-xs font-extrabold text-main mb-3">👩‍🍳 초간단 1인분 조리법</h4>
           <ol class="space-y-2.5">${stepsHtml}</ol>
         </div>
       `;
@@ -2508,12 +2862,12 @@
     }
 
     /* =========================================================================
-       14. TAB 4: 🛒 스마트 장보기 & 일괄 입고
+       15. TAB 4: 🛒 스마트 장보기 & 일괄 입고
        ========================================================================= */
     function renderShoppingTab() {
-      document.getElementById('shopQuickChips').innerHTML = PRESETS.slice(0, 12).map((p, idx) => `
+      document.getElementById('shopQuickChips').innerHTML = PRESETS.slice(0, 14).map((p, idx) => `
         <button type="button" data-shoppreset="${idx}"
-          class="shop-preset-btn min-h-[44px] px-3 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-extrabold shrink-0">
+          class="shop-preset-btn btn-neutral min-h-[44px] px-3 rounded-full text-xs font-extrabold shrink-0">
           ＋ ${p.emoji} ${p.name}
         </button>
       `).join('');
@@ -2533,37 +2887,37 @@
       const box = document.getElementById('shopListContainer');
       if (state.shopping.length === 0) {
         box.innerHTML = `
-          <div class="rounded-3xl bg-white border border-dashed border-slate-300 p-9 text-center">
+          <div class="surface-empty rounded-3xl p-9 text-center">
             <div class="text-4xl mb-2">🛍️</div>
-            <p class="text-sm font-extrabold text-slate-800">장보기 목록이 비어있어요</p>
-            <p class="text-xs text-slate-500 mt-1">살 식재료를 입력해 두고 마트에서 체크하면 냉장고로 한 번에 입고돼요!</p>
+            <p class="text-sm font-extrabold text-main">장보기 목록이 비어있어요</p>
+            <p class="text-xs text-muted-c mt-1">살 식재료를 입력해 두고 마트에서 체크하면 냉장고로 한 번에 입고돼요!</p>
           </div>
         `;
         return;
       }
 
       const rowHtml = (s) => `
-        <div class="rounded-2xl bg-white border ${s.checked ? 'border-emerald-300 bg-emerald-50/40' : 'border-slate-200'} px-3 py-2 flex items-center justify-between gap-2 shadow-card">
+        <div class="${s.checked ? 'soft-emerald' : 'surface-card'} rounded-2xl px-3 py-2 flex items-center justify-between gap-2">
           <button type="button" data-shopact="toggle" data-id="${s.id}" class="flex-1 min-h-[46px] flex items-center gap-3 text-left min-w-0">
-            <span class="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-extrabold shrink-0 ${s.checked ? 'bg-emerald-500 text-white' : 'border-2 border-slate-300 bg-white'}">${s.checked ? '✓' : ''}</span>
+            <span class="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-extrabold shrink-0 ${s.checked ? 'bg-emerald-500 text-white' : 'border-2 border-main-c'}" style="${s.checked ? '' : 'background-color: var(--bg-surface-2);'}">${s.checked ? '✓' : ''}</span>
             <span class="text-lg shrink-0">${esc(s.emoji || '🛒')}</span>
             <div class="min-w-0">
-              <div class="text-sm font-extrabold truncate ${s.checked ? 'line-through text-slate-400' : 'text-slate-900'}">${esc(s.name)}</div>
-              <div class="text-[11px] text-slate-500">${STORAGE_META[s.storage]?.emoji || '❄️'} ${STORAGE_META[s.storage]?.label || '냉장'} · 기본 +${s.days || 7}일</div>
+              <div class="text-sm font-extrabold truncate ${s.checked ? 'line-through opacity-60' : 'text-main'}">${esc(s.name)}</div>
+              <div class="text-[11px] text-muted-c">${STORAGE_META[s.storage]?.emoji || '❄️'} ${STORAGE_META[s.storage]?.label || '냉장'} · 기본 +${s.days || 7}일</div>
             </div>
           </button>
           <button type="button" data-shopact="delete" data-id="${s.id}" aria-label="삭제"
-            class="w-11 h-11 rounded-xl bg-slate-100 text-slate-500 text-xs font-extrabold flex items-center justify-center shrink-0">✕</button>
+            class="btn-neutral w-11 h-11 rounded-xl text-xs font-extrabold flex items-center justify-center shrink-0">✕</button>
         </div>
       `;
 
       let html = '';
       if (unchecked.length > 0) {
-        html += `<div class="text-xs font-extrabold text-slate-400 px-1 pt-1">살 식재료 (${unchecked.length})</div>`;
+        html += `<div class="text-xs font-extrabold text-muted-c px-1 pt-1">살 식재료 (${unchecked.length})</div>`;
         html += unchecked.map(rowHtml).join('');
       }
       if (checked.length > 0) {
-        html += `<div class="text-xs font-extrabold text-emerald-600 px-1 pt-2">마트에서 담음 (${checked.length})</div>`;
+        html += `<div class="text-xs font-extrabold px-1 pt-2" style="color: var(--accent-soft-text);">마트에서 담음 (${checked.length})</div>`;
         html += checked.map(rowHtml).join('');
       }
       box.innerHTML = html;
@@ -2630,7 +2984,7 @@
     }
 
     /* =========================================================================
-       15. TAB 5: 📊 리포트 & 설정 & JSON 백업/복원
+       16. TAB 5: 📊 리포트 & 설정 (테마 / 알람 / JSON 백업·복원)
        ========================================================================= */
     function renderReportTab() {
       const consumed = state.history.filter(h => h.action === 'CONSUMED');
@@ -2659,15 +3013,18 @@
         return `
           <div>
             <div class="flex items-center justify-between text-xs font-bold mb-1">
-              <span class="text-slate-700">${meta.emoji} ${meta.label}</span>
-              <span class="text-slate-500">${cnt}개 (${pct}%)</span>
+              <span class="text-sub">${meta.emoji} ${meta.label}</span>
+              <span class="text-muted-c">${cnt}개 (${pct}%)</span>
             </div>
-            <div class="h-2 rounded-full bg-slate-100 overflow-hidden">
+            <div class="progress-track h-2 rounded-full overflow-hidden">
               <div class="h-full rounded-full ${meta.bar}" style="width:${cnt > 0 ? Math.max(6, pct) : 0}%"></div>
             </div>
           </div>
         `;
       }).join('');
+
+      // 테마 UI 동기화
+      syncThemeSettingsUI(getResolvedTheme());
 
       // 알람 설정 동기화
       const th = state.settings.alertThreshold || 3;
@@ -2675,21 +3032,21 @@
       document.querySelectorAll('.th-btn').forEach(btn => {
         const active = Number(btn.dataset.th) === th;
         btn.className = active
-          ? 'th-btn touch-44 rounded-xl text-xs font-extrabold border-2 border-emerald-500 bg-emerald-50 text-emerald-700'
-          : 'th-btn touch-44 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600';
+          ? 'th-btn touch-44 rounded-xl text-xs font-extrabold btn-choice-active'
+          : 'th-btn touch-44 rounded-xl text-xs font-bold btn-choice-idle';
       });
 
       const pushBtn = document.getElementById('pushToggleBtn');
       pushBtn.textContent = state.settings.pushEnabled ? 'ON' : 'OFF';
       pushBtn.className = state.settings.pushEnabled
-        ? 'touch-44 px-4 rounded-2xl text-xs font-extrabold bg-emerald-500 text-white border border-emerald-500'
-        : 'touch-44 px-4 rounded-2xl text-xs font-extrabold bg-slate-100 text-slate-500 border border-slate-200';
+        ? 'touch-44 px-4 rounded-2xl text-xs font-extrabold bg-emerald-500 text-white shrink-0'
+        : 'touch-44 px-4 rounded-2xl text-xs font-extrabold btn-neutral shrink-0';
 
       const sndBtn = document.getElementById('soundToggleBtn');
       sndBtn.textContent = state.settings.soundEnabled ? 'ON' : 'OFF';
       sndBtn.className = state.settings.soundEnabled
-        ? 'touch-44 px-4 rounded-2xl text-xs font-extrabold bg-emerald-500 text-white border border-emerald-500'
-        : 'touch-44 px-4 rounded-2xl text-xs font-extrabold bg-slate-100 text-slate-500 border border-slate-200';
+        ? 'touch-44 px-4 rounded-2xl text-xs font-extrabold bg-emerald-500 text-white shrink-0'
+        : 'touch-44 px-4 rounded-2xl text-xs font-extrabold btn-neutral shrink-0';
 
       document.getElementById('pushStatusText').textContent = !('Notification' in window)
         ? '이 환경에서는 인앱 알람 배너로 알려드려요'
@@ -2699,18 +3056,18 @@
       document.getElementById('historyCountText').textContent = `${state.history.length}건`;
       const hBox = document.getElementById('historyContainer');
       if (state.history.length === 0) {
-        hBox.innerHTML = `<div class="py-5 text-center text-xs text-slate-400">아직 처리한 기록이 없어요.</div>`;
+        hBox.innerHTML = `<div class="py-5 text-center text-xs text-muted-c">아직 처리한 기록이 없어요.</div>`;
       } else {
         hBox.innerHTML = state.history.slice(0, 20).map(h => `
-          <div class="rounded-xl bg-slate-50 px-3 py-2 flex items-center justify-between gap-2">
+          <div class="surface-soft rounded-xl px-3 py-2 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
               <span class="text-base">${esc(h.emoji || '🥗')}</span>
               <div class="min-w-0">
-                <div class="text-xs font-extrabold text-slate-800 truncate">${esc(h.name)}</div>
-                <div class="text-[11px] text-slate-400">${h.date}${h.price ? ' · ' + fmtKRW(h.price) : ''}</div>
+                <div class="text-xs font-extrabold text-main truncate">${esc(h.name)}</div>
+                <div class="text-[11px] text-muted-c">${h.date}${h.price ? ' · ' + fmtKRW(h.price) : ''}</div>
               </div>
             </div>
-            <span class="shrink-0 px-2 py-0.5 rounded-lg text-[10px] font-extrabold ${h.action === 'CONSUMED' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-600'}">
+            <span class="shrink-0 px-2 py-0.5 rounded-lg text-[10px] font-extrabold ${h.action === 'CONSUMED' ? 'soft-emerald' : 'soft-rose'}">
               ${h.action === 'CONSUMED' ? '먹음' : '폐기'}
             </span>
           </div>
@@ -2719,16 +3076,43 @@
     }
 
     /* =========================================================================
-       16. 전체 이벤트 리스너 즉시 바인딩 (Non-Blocking DOMContentLoaded)
+       17. 전체 이벤트 리스너 즉시 바인딩 (0ms Non-Blocking)
        ========================================================================= */
     function bindAllEvents() {
-      // 헤더 버튼
+      // 상단 헤더 원터치 다크모드 전환 버튼
+      document.getElementById('headerThemeBtn').addEventListener('click', () => {
+        const nextMode = getResolvedTheme() === 'dark' ? 'light' : 'dark';
+        applyTheme(nextMode, true);
+        showToast(nextMode === 'dark' ? '🌙 다크 모드로 전환했어요.' : '☀️ 라이트 모드로 전환했어요.');
+      });
+
+      // 리포트 탭 3단 테마 선택 (시스템 자동 / 라이트 / 다크)
+      document.getElementById('themeModeGroup').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-theme-mode]');
+        if (!btn) return;
+        const m = btn.dataset.themeMode;
+        applyTheme(m, true);
+        const label = m === 'system' ? '📱 시스템 자동 테마' : (m === 'dark' ? '🌙 다크 모드' : '☀️ 라이트 모드');
+        showToast(`${label}가 적용되었어요.`);
+      });
+
+      // 시스템 테마 변경 실시간 감지
+      if (window.matchMedia) {
+        const mq = window.matchMedia('(prefers-color-scheme: dark)');
+        const onSysChange = () => {
+          if (state.settings.themeMode === 'system') applyTheme('system', false);
+        };
+        if (mq.addEventListener) mq.addEventListener('change', onSysChange);
+        else if (mq.addListener) mq.addListener(onSysChange);
+      }
+
+      // 헤더 알람 벨 & 앱설치 안내
       document.getElementById('headerBellBtn').addEventListener('click', () => openUrgentModal(true));
       document.getElementById('headerPwaBtn').addEventListener('click', () => openModal('pwaModal'));
       document.getElementById('closePwaModalBtn').addEventListener('click', () => closeModal('pwaModal'));
       document.getElementById('pwaOkBtn').addEventListener('click', () => closeModal('pwaModal'));
 
-      // 핵심 추가 버튼들 (홈 상단 대형 버튼 + 우측 하단 60x60 FAB + 달력 날짜 추가 버튼)
+      // 핵심 추가 버튼들
       document.getElementById('homePrimaryAddBtn').addEventListener('click', () => openAddFoodModal());
       document.getElementById('fabAddBtn').addEventListener('click', () => {
         openAddFoodModal(state.activeTab === 'calendar' ? state.calSelectedDate : null);
@@ -2768,10 +3152,15 @@
         });
       });
 
-      // 검색창 & 사진뷰 토글
+      // 검색 / 정렬 / 사진뷰 토글
       document.getElementById('fridgeSearchInput').addEventListener('input', renderFridgeTab);
       document.getElementById('fridgeSearchClearBtn').addEventListener('click', () => {
         document.getElementById('fridgeSearchInput').value = '';
+        renderFridgeTab();
+      });
+      document.getElementById('fridgeSortSelect').addEventListener('change', (e) => {
+        state.settings.sortBy = e.target.value;
+        saveStateSync();
         renderFridgeTab();
       });
       document.getElementById('viewToggleBtn').addEventListener('click', () => {
@@ -2793,7 +3182,7 @@
         else if (action === 'lightbox') openLightboxModal(id);
       });
 
-      // 식재료 추가/수정 모달 내부 컨트롤
+      // 식재료 추가/수정 모달 컨트롤
       document.getElementById('closeFoodModalBtn').addEventListener('click', () => closeModal('foodModal'));
       document.getElementById('cancelFoodModalBtn').addEventListener('click', () => closeModal('foodModal'));
       document.getElementById('saveFoodBtn').addEventListener('click', saveFoodFromModal);
@@ -2862,12 +3251,23 @@
         else if (uact === 'waste') handleItemFinish(id, 'WASTED');
       });
 
-      // 라이트박스 모달
+      // 라이트박스 모달 (교체 & 삭제)
       document.getElementById('closeLightboxBtn').addEventListener('click', () => closeModal('lightboxModal'));
       document.getElementById('lightboxEditBtn').addEventListener('click', () => {
         const id = state.lightboxItemId;
         closeModal('lightboxModal');
         if (id) openEditFoodModal(id);
+      });
+      document.getElementById('lightboxDeletePhotoBtn').addEventListener('click', () => {
+        const id = state.lightboxItemId;
+        const it = state.items.find(i => i.id === id);
+        if (!it) return;
+        it.hasPhoto = false;
+        deletePhotoAsync(id);
+        saveStateSync();
+        openLightboxModal(id);
+        renderActiveTab();
+        showToast('🗑️ 등록된 사진을 삭제했어요.');
       });
       document.getElementById('lightboxPhotoInput').addEventListener('change', async (e) => {
         const file = e.target.files && e.target.files[0];
@@ -2982,7 +3382,7 @@
         updateGlobalBadges();
       });
 
-      // 리포트 & 설정 탭
+      // 리포트 & 알람 설정
       document.getElementById('thresholdBtnGroup').addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-th]');
         if (!btn) return;
@@ -3065,6 +3465,7 @@
             if (parsed.photos && typeof parsed.photos === 'object') {
               Object.entries(parsed.photos).forEach(([k, v]) => savePhotoAsync(k, v));
             }
+            applyTheme(state.settings.themeMode, false);
             saveStateSync();
             renderActiveTab();
             showToast(`📥 식재료 ${state.items.length}개를 완벽하게 복원했어요!`);
@@ -3098,14 +3499,14 @@
         });
       });
 
-      // 확인 다이얼로그
+      // 커스텀 확인 다이얼로그
       document.getElementById('confirmCancelBtn').addEventListener('click', () => closeModal('confirmModal'));
       document.getElementById('confirmOkBtn').addEventListener('click', () => {
         closeModal('confirmModal');
         if (confirmCallback) { const fn = confirmCallback; confirmCallback = null; fn(); }
       });
 
-      // 모든 모달 백드롭 바깥 터치 시 안전하게 닫기
+      // 모달 백드롭 바깥 터치 시 안전하게 닫기
       document.querySelectorAll('.modal-overlay').forEach(overlay => {
         overlay.addEventListener('click', (e) => {
           if (e.target === overlay) closeModal(overlay.id);
@@ -3114,21 +3515,21 @@
     }
 
     /* =========================================================================
-       17. 앱 즉시 부팅 (Zero-Await Instant Interactive Boot)
+       18. 앱 즉시 부팅 (0ms Instant Interactive Boot)
        ========================================================================= */
     document.addEventListener('DOMContentLoaded', () => {
-      // 1. 동기식 데이터 로드 & UI/이벤트 즉시 바인딩 (추가 버튼 0ms 즉시 응답 보장)
       document.getElementById('headerDateText').textContent = fmtFullDate(getTodayStr());
       state.calSelectedDate = getTodayStr();
       initFoodModalStaticUI();
       loadStateSync();
+      applyTheme(state.settings.themeMode, false);
       bindAllEvents();
       renderActiveTab();
 
-      // 2. IndexedDB 사진 저장소는 UI를 막지 않고 백그라운드 연결
+      // IndexedDB 사진 복원은 백그라운드 비동기 실행
       connectPhotoDBBackground();
 
-      // 3. 실행 시 D-N 임박/만료 식재료 자동 감지 알람 팝업
+      // 실행 시 D-N 임박/만료 식재료 자동 감지 알람 팝업
       const urgent = getUrgentItems();
       if (urgent.length > 0 && state.settings.dismissedAlertDate !== getTodayStr()) {
         setTimeout(() => openUrgentModal(false), 350);
