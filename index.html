@@ -73,6 +73,22 @@
     .safe-bottom {
       padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
     }
+    /* 플로팅 추가 버튼(FAB): 제스처 내비/홈 인디케이터 영역에 가리지 않도록 */
+    #fabAddBtn {
+      bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+      touch-action: manipulation;
+    }
+    /* 스낵바: FAB(높이 56 + 하단 84) 위로 띄워 추가 버튼을 가리지 않게 하고,
+       숨은 상태에서는 투명한 채로 터치를 가로채지 않도록 visibility로 막는다 */
+    #snackbar {
+      bottom: calc(150px + env(safe-area-inset-bottom, 0px));
+      visibility: hidden;
+      transition: opacity .2s ease, transform .2s ease, visibility 0s linear .2s;
+    }
+    #snackbar.is-open {
+      visibility: visible;
+      transition: opacity .2s ease, transform .2s ease, visibility 0s;
+    }
   </style>
 </head>
 <body class="bg-slate-200/80 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased transition-colors duration-200 selection:bg-emerald-200 selection:text-emerald-950">
@@ -578,7 +594,7 @@
 
     <!-- ==================== 스마트 스낵바 (액션 + 실행취소 지원) ==================== -->
     <div id="snackbar" class="pointer-events-none fixed bottom-24 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-32px)] max-w-[448px] opacity-0 translate-y-4 transition-all duration-200">
-      <div class="pointer-events-auto rounded-2xl bg-slate-900/95 dark:bg-slate-800/95 backdrop-blur text-white px-4 py-3 shadow-2xl flex items-center justify-between gap-2.5 border border-white/10">
+      <div onclick="hideSnackbar()" class="pointer-events-auto cursor-pointer rounded-2xl bg-slate-900/95 dark:bg-slate-800/95 backdrop-blur text-white px-4 py-3 shadow-2xl flex items-center justify-between gap-2.5 border border-white/10">
         <span id="snackbarMsg" class="text-xs font-semibold leading-snug">알림 메시지</span>
         <div id="snackbarActions" class="flex items-center gap-1.5 shrink-0"></div>
       </div>
@@ -3502,6 +3518,7 @@
         actBox.appendChild(btn);
       });
 
+      bar.classList.add('is-open');
       bar.classList.remove('opacity-0', 'translate-y-4');
       bar.classList.add('opacity-100', 'translate-y-0');
 
@@ -3511,8 +3528,10 @@
 
     function hideSnackbar() {
       const bar = document.getElementById('snackbar');
+      bar.classList.remove('is-open');
       bar.classList.add('opacity-0', 'translate-y-4');
       bar.classList.remove('opacity-100', 'translate-y-0');
+      if (snackbarTimer) { clearTimeout(snackbarTimer); snackbarTimer = null; }
     }
 
     /* =========================================================================
@@ -3530,6 +3549,8 @@
       const today = getTodayStr();
       if (urgent.length > 0 && state.settings.dismissedAlertDate !== today) {
         setTimeout(() => {
+          // 사용자가 이미 등록 모달을 열어둔 상태면 자동 알람이 위에 겹쳐 뜨지 않게 한다
+          if (!document.getElementById('addModal').classList.contains('hidden')) return;
           openUrgentModal(false);
           const first = urgent.slice(0, 2).map(i => i.name).join(', ');
           if (state.settings.pushEnabled) {
