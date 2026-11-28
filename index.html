@@ -3346,7 +3346,13 @@
         let payload;
         try {
           const text = String(ev.target.result || '').replace(/^\uFEFF/, '');
-          payload = validateBackupPayload(JSON.parse(text));
+          let parsed;
+          try {
+            parsed = JSON.parse(text);
+          } catch (e) {
+            throw new Error('JSON 형식이 아니에요. 프레시룸에서 저장한 .json 파일을 선택해 주세요.');
+          }
+          payload = validateBackupPayload(parsed);
         } catch (err) {
           const reason = (err && err.message) ? err.message : 'JSON 형식을 확인해 주세요.';
           showSnackbar(`⚠️ 복원할 수 없는 파일이에요 — ${reason}`, [], 4800);
