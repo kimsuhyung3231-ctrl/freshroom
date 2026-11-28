@@ -1,0 +1,3352 @@
+<!DOCTYPE html>
+<html lang="ko" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="프레시룸" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#10b981" />
+  <title>프레시룸 (FreshRoom) — 원룸 냉장고 유통기한 매니저</title>
+
+  <!-- Pretendard Korean Font CDN -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'Apple SD Gothic Neo', 'Malgun Gothic', 'sans-serif'],
+          },
+          boxShadow: {
+            soft: '0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.03)',
+            float: '0 10px 30px -5px rgba(16, 185, 129, 0.35)',
+            cardDark: '0 4px 20px -2px rgba(0, 0, 0, 0.35)',
+          },
+          keyframes: {
+            pulseSoft: {
+              '0%, 100%': { opacity: '1', transform: 'scale(1)' },
+              '50%': { opacity: '0.86', transform: 'scale(0.985)' },
+            },
+            slideUp: {
+              '0%': { transform: 'translateY(100%)', opacity: '0.6' },
+              '100%': { transform: 'translateY(0)', opacity: '1' },
+            },
+            popIn: {
+              '0%': { transform: 'scale(0.94)', opacity: '0' },
+              '100%': { transform: 'scale(1)', opacity: '1' },
+            }
+          },
+          animation: {
+            pulseSoft: 'pulseSoft 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            slideUp: 'slideUp 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+            popIn: 'popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* 숨김 스크롤바 및 모바일 터치 최적화 */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    * { -webkit-tap-highlight-color: transparent; }
+    body { overscroll-behavior-y: none; }
+    /* 데스크톱에서 모바일 앱 프레임 느낌 부여 */
+    @media (min-width: 520px) {
+      .app-frame {
+        margin-top: 16px;
+        margin-bottom: 16px;
+        min-height: calc(100vh - 32px);
+        border-radius: 32px;
+        overflow: clip;
+      }
+      .fixed-bar-desktop {
+        border-bottom-left-radius: 32px;
+        border-bottom-right-radius: 32px;
+      }
+    }
+    .safe-bottom {
+      padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
+    }
+  </style>
+</head>
+<body class="bg-slate-200/80 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased transition-colors duration-200 selection:bg-emerald-200 selection:text-emerald-950">
+
+  <!-- 앱 전체 모바일 컨테이너 (max-w-480px) -->
+  <div id="appShell" class="app-frame relative mx-auto w-full max-w-[480px] min-h-screen bg-[#F5F7FA] dark:bg-[#0B1120] shadow-2xl flex flex-col border-x border-slate-200/60 dark:border-slate-800/70">
+
+    <!-- ==================== 상단 글래스모피즘 헤더 ==================== -->
+    <header class="sticky top-0 z-30 bg-white/85 dark:bg-[#0F172A]/85 backdrop-blur-xl border-b border-slate-200/70 dark:border-slate-800/80 px-4 py-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 rounded-[14px] bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-600 text-white flex items-center justify-center text-xl shadow-md shadow-emerald-500/20 shrink-0">
+            🧊
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h1 class="text-[17px] font-extrabold tracking-tight text-slate-900 dark:text-white leading-none">프레시룸</h1>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300">FreshRoom</span>
+            </div>
+            <p id="headerDateSub" class="text-[11px] font-medium text-slate-400 dark:text-slate-400 mt-1 truncate">오늘 날짜 불러오는 중...</p>
+          </div>
+        </div>
+
+        <!-- 헤더 우측 아이콘 액션 -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- 다크모드 토글 -->
+          <button type="button" onclick="toggleDarkMode()" id="darkToggleBtn" aria-label="테마 전환"
+            class="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 flex items-center justify-center text-base transition">
+            🌙
+          </button>
+
+          <!-- 알람 벨 (실시간 D-3 임박 배지) -->
+          <button type="button" onclick="openUrgentModal(true)" id="bellBtn" aria-label="임박 알람 열기"
+            class="relative w-10 h-10 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 flex items-center justify-center text-base transition">
+            <span>🔔</span>
+            <span id="bellBadge" class="hidden absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center ring-2 ring-white dark:ring-slate-900 animate-pulseSoft">0</span>
+          </button>
+
+          <!-- PWA 설치 안내 -->
+          <button type="button" onclick="openPwaModal()" aria-label="홈 화면 추가 가이드"
+            class="h-10 px-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 active:scale-95 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 transition flex items-center gap-1">
+            <span>📲</span><span class="hidden sm:inline">앱 설치</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== 메인 뷰포트 (5개 탭 컨테이너) ==================== -->
+    <main class="flex-1 overflow-y-auto px-4 pt-3.5 pb-28 space-y-4">
+
+      <!-- ==================== TAB 1: 냉장고 (홈 / 인벤토리) ==================== -->
+      <section id="view-fridge" class="tab-view space-y-3.5">
+
+        <!-- 샘플 데이터 안내 배너 (최초 샘플 모드일 때만 노출) -->
+        <div id="demoBanner" class="hidden items-center justify-between gap-2 rounded-2xl bg-slate-900 dark:bg-slate-800 text-white px-3.5 py-2.5 text-xs shadow-soft">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-base shrink-0">✨</span>
+            <span class="truncate font-medium text-slate-200">자취 냉장고 체험 샘플이 들어있어요</span>
+          </div>
+          <button type="button" onclick="confirmClearDemo()" class="shrink-0 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 px-2.5 py-1.5 text-[11px] font-bold text-emerald-300 transition">
+            비우고 시작
+          </button>
+        </div>
+
+        <!-- 상단 긴급 구출 알람 배너 (만료/임박 식재료가 있을 때 자동 표시) -->
+        <div id="urgentBanner" class="hidden rounded-[20px] bg-gradient-to-r from-rose-500 via-orange-500 to-amber-500 p-[1px] shadow-md shadow-rose-500/15">
+          <div class="rounded-[19px] bg-white/95 dark:bg-slate-900/95 px-3.5 py-3 flex items-center justify-between gap-2.5">
+            <button type="button" onclick="openUrgentModal(true)" class="flex items-center gap-2.5 text-left min-w-0 flex-1">
+              <div class="w-10 h-10 rounded-2xl bg-rose-100 dark:bg-rose-950/80 text-rose-600 dark:text-rose-400 flex items-center justify-center text-lg shrink-0 animate-pulseSoft">
+                🚨
+              </div>
+              <div class="min-w-0">
+                <div id="urgentBannerTitle" class="text-[13px] font-extrabold text-slate-900 dark:text-white truncate">임박 식재료 구출 필요!</div>
+                <div id="urgentBannerDesc" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate mt-0.5">눌러서 원터치로 처리하거나 냉동하세요</div>
+              </div>
+            </button>
+            <button type="button" onclick="toggleKpiFilter('URGENT')" class="shrink-0 rounded-xl bg-rose-500 hover:bg-rose-600 active:scale-95 text-white text-[11px] font-bold px-3 py-2 transition">
+              모아보기
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI 요약 카드 4종 (인터랙티브 필터) -->
+        <div class="grid grid-cols-4 gap-2">
+          <button type="button" onclick="toggleKpiFilter('ALL')" data-kpi="ALL"
+            class="kpi-btn rounded-[18px] bg-white dark:bg-slate-900 p-2.5 text-left border-2 border-emerald-500 shadow-soft dark:shadow-cardDark active:scale-95 transition">
+            <div class="text-[10px] font-bold text-slate-400 dark:text-slate-400">전체</div>
+            <div id="kpiAll" class="text-lg font-extrabold text-slate-900 dark:text-white mt-0.5 leading-tight">0</div>
+          </button>
+          <button type="button" onclick="toggleKpiFilter('URGENT')" data-kpi="URGENT"
+            class="kpi-btn rounded-[18px] bg-white dark:bg-slate-900 p-2.5 text-left border border-slate-200/80 dark:border-slate-800 shadow-soft dark:shadow-cardDark active:scale-95 transition">
+            <div class="text-[10px] font-bold text-orange-500">🚨 임박</div>
+            <div id="kpiUrgent" class="text-lg font-extrabold text-orange-600 dark:text-orange-400 mt-0.5 leading-tight">0</div>
+          </button>
+          <button type="button" onclick="toggleKpiFilter('EXPIRED')" data-kpi="EXPIRED"
+            class="kpi-btn rounded-[18px] bg-white dark:bg-slate-900 p-2.5 text-left border border-slate-200/80 dark:border-slate-800 shadow-soft dark:shadow-cardDark active:scale-95 transition">
+            <div class="text-[10px] font-bold text-rose-500">💀 지남</div>
+            <div id="kpiExpired" class="text-lg font-extrabold text-rose-600 dark:text-rose-400 mt-0.5 leading-tight">0</div>
+          </button>
+          <button type="button" onclick="toggleKpiFilter('OPENED')" data-kpi="OPENED"
+            class="kpi-btn rounded-[18px] bg-white dark:bg-slate-900 p-2.5 text-left border border-slate-200/80 dark:border-slate-800 shadow-soft dark:shadow-cardDark active:scale-95 transition">
+            <div class="text-[10px] font-bold text-sky-500">🔓 개봉</div>
+            <div id="kpiOpened" class="text-lg font-extrabold text-sky-600 dark:text-sky-400 mt-0.5 leading-tight">0</div>
+          </button>
+        </div>
+
+        <!-- 보관 구역 가로 스크롤 필터 탭 -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5" id="storageTabs">
+          <button type="button" onclick="setStorageFilter('ALL')" data-storage="ALL"
+            class="storage-tab shrink-0 rounded-2xl px-3.5 py-2 text-xs font-bold bg-slate-900 dark:bg-emerald-500 text-white shadow-sm transition">
+            전체 <span class="tab-cnt opacity-80 ml-0.5">0</span>
+          </button>
+          <button type="button" onclick="setStorageFilter('FRIDGE')" data-storage="FRIDGE"
+            class="storage-tab shrink-0 rounded-2xl px-3.5 py-2 text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 transition">
+            ❄️ 냉장 <span class="tab-cnt opacity-60 ml-0.5">0</span>
+          </button>
+          <button type="button" onclick="setStorageFilter('FREEZER')" data-storage="FREEZER"
+            class="storage-tab shrink-0 rounded-2xl px-3.5 py-2 text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 transition">
+            🧊 냉동 <span class="tab-cnt opacity-60 ml-0.5">0</span>
+          </button>
+          <button type="button" onclick="setStorageFilter('PANTRY')" data-storage="PANTRY"
+            class="storage-tab shrink-0 rounded-2xl px-3.5 py-2 text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 transition">
+            🧺 실온 <span class="tab-cnt opacity-60 ml-0.5">0</span>
+          </button>
+          <button type="button" onclick="setStorageFilter('SAUCE')" data-storage="SAUCE"
+            class="storage-tab shrink-0 rounded-2xl px-3.5 py-2 text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 transition">
+            🧂 소스/조미료 <span class="tab-cnt opacity-60 ml-0.5">0</span>
+          </button>
+        </div>
+
+        <!-- 검색 + 정렬 + 리스트/갤러리 뷰 전환 바 -->
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none">🔍</span>
+            <input type="text" id="fridgeSearch" oninput="renderFridge()" placeholder="음식, 메모, 카테고리 검색..."
+              class="w-full h-10 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 pl-8 pr-8 text-xs font-semibold text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition" />
+            <button type="button" id="searchClearBtn" onclick="clearFridgeSearch()"
+              class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200 text-[10px] font-bold flex items-center justify-center">✕</button>
+          </div>
+
+          <select id="fridgeSort" onchange="renderFridge()" aria-label="정렬 기준"
+            class="h-10 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 px-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 shrink-0">
+            <option value="EXPIRY_ASC">임박순</option>
+            <option value="CREATED_DESC">최신순</option>
+            <option value="NAME_ASC">이름순</option>
+            <option value="REMAIN_ASC">잔량 적은순</option>
+          </select>
+
+          <button type="button" onclick="toggleViewMode()" id="viewModeBtn" title="리스트 / 사진 갤러리 전환"
+            class="w-10 h-10 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 active:scale-95 flex items-center justify-center text-sm shrink-0 transition">
+            📸
+          </button>
+        </div>
+
+        <!-- 활성 필터 알림 바 -->
+        <div id="activeFilterPill" class="hidden items-center justify-between rounded-2xl bg-slate-900 dark:bg-slate-800 text-white px-3.5 py-2 text-xs">
+          <span id="activeFilterLabel" class="font-bold">필터 적용 중</span>
+          <button type="button" onclick="resetAllFilters()" class="text-emerald-300 font-bold underline">전체 보기</button>
+        </div>
+
+        <!-- 식재료 리스트 / 2열 사진 그리드 컨테이너 -->
+        <div id="fridgeList" class="space-y-3">
+          <!-- JS 동적 렌더링 -->
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: 캘린더 (유통기한 달력) ==================== -->
+      <section id="view-calendar" class="tab-view hidden space-y-3.5">
+        <div class="rounded-[22px] bg-white dark:bg-slate-900 p-4 border border-slate-200/70 dark:border-slate-800 shadow-soft dark:shadow-cardDark">
+          <!-- 월 네비게이션 -->
+          <div class="flex items-center justify-between mb-3.5">
+            <div class="flex items-center gap-2">
+              <h2 id="calMonthLabel" class="text-base font-extrabold text-slate-900 dark:text-white">2026년 11월</h2>
+              <button type="button" onclick="jumpCalendarToday()" class="rounded-xl bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 px-2.5 py-1 text-[11px] font-bold active:scale-95 transition">
+                오늘
+              </button>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="changeCalMonth(-1)" aria-label="이전 달"
+                class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 flex items-center justify-center text-sm font-bold transition">◀</button>
+              <button type="button" onclick="changeCalMonth(1)" aria-label="다음 달"
+                class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 flex items-center justify-center text-sm font-bold transition">▶</button>
+            </div>
+          </div>
+
+          <!-- 요일 헤더 -->
+          <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold mb-1.5">
+            <div class="text-rose-500 py-1">일</div>
+            <div class="text-slate-500 dark:text-slate-400 py-1">월</div>
+            <div class="text-slate-500 dark:text-slate-400 py-1">화</div>
+            <div class="text-slate-500 dark:text-slate-400 py-1">수</div>
+            <div class="text-slate-500 dark:text-slate-400 py-1">목</div>
+            <div class="text-slate-500 dark:text-slate-400 py-1">금</div>
+            <div class="text-sky-500 py-1">토</div>
+          </div>
+
+          <!-- 날짜 셀 그리드 -->
+          <div id="calGrid" class="grid grid-cols-7 gap-1"></div>
+
+          <!-- 범례 -->
+          <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-center gap-4 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>만료/오늘</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span>임박(D-3)</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>여유</span>
+          </div>
+        </div>
+
+        <!-- 선택한 날짜의 유통기한 식재료 패널 -->
+        <div class="rounded-[22px] bg-white dark:bg-slate-900 p-4 border border-slate-200/70 dark:border-slate-800 shadow-soft dark:shadow-cardDark">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 id="calSelectedDateTitle" class="text-sm font-extrabold text-slate-900 dark:text-white">선택한 날짜</h3>
+              <p id="calSelectedDateSub" class="text-[11px] font-medium text-slate-400 mt-0.5">만료 예정 식재료</p>
+            </div>
+            <button type="button" onclick="openAddModalWithDate()"
+              class="rounded-xl bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white text-[11px] font-bold px-3 py-2 shadow-sm transition">
+              ＋ 이 날짜로 등록
+            </button>
+          </div>
+          <div id="calDateItems" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: 냉털 레시피 ==================== -->
+      <section id="view-recipes" class="tab-view hidden space-y-3.5">
+        <div class="rounded-[22px] bg-gradient-to-br from-emerald-500 to-teal-600 p-4 text-white shadow-soft">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="inline-block rounded-lg bg-white/20 px-2 py-0.5 text-[10px] font-bold">🍳 원룸 자취 맞춤 매칭</span>
+              <h2 class="text-base font-extrabold mt-1.5">임박 식재료 냉털 레시피</h2>
+              <p id="recipeHeroSub" class="text-xs text-emerald-50/90 mt-0.5">냉장고 속 재료를 분석해 딱 맞는 1인분 요리를 추천해요.</p>
+            </div>
+            <div class="text-3xl">🥘</div>
+          </div>
+        </div>
+
+        <!-- 레시피 필터 칩 -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <button type="button" onclick="setRecipeFilter('URGENT_FIRST')" data-rfilter="URGENT_FIRST"
+            class="rfilter-btn shrink-0 rounded-2xl px-3.5 py-2 text-xs font-bold bg-slate-900 dark:bg-emerald-500 text-white transition">
+            🔥 임박 구출 우선
+          </button>
+          <button type="button" onclick="setRecipeFilter('READY')" data-rfilter="READY"
+            class="rfilter-btn shrink-0 rounded-2xl px-3.5 py-2 text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 transition">
+            ✅ 바로 요리(50%+)
+          </button>
+          <button type="button" onclick="setRecipeFilter('QUICK')" data-rfilter="QUICK"
+            class="rfilter-btn shrink-0 rounded-2xl px-3.5 py-2 text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 transition">
+            ⚡ 10분 컷 요리
+          </button>
+          <button type="button" onclick="setRecipeFilter('ALL')" data-rfilter="ALL"
+            class="rfilter-btn shrink-0 rounded-2xl px-3.5 py-2 text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 transition">
+            📖 전체 22종
+          </button>
+        </div>
+
+        <div id="recipeList" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ==================== TAB 4: 스마트 장보기 ==================== -->
+      <section id="view-shopping" class="tab-view hidden space-y-3.5">
+        <!-- 빠른 장보기 입력 카드 -->
+        <div class="rounded-[22px] bg-white dark:bg-slate-900 p-4 border border-slate-200/70 dark:border-slate-800 shadow-soft dark:shadow-cardDark space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">🛒 스마트 장보기 메모</h2>
+            <span id="shoppingCountBadge" class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">0개 대기</span>
+          </div>
+
+          <form onsubmit="handleAddShopping(event)" class="flex gap-2">
+            <input type="text" id="shopInput" placeholder="살 식재료 입력 (예: 우유, 대파, 계란)" required
+              class="flex-1 h-11 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3.5 text-xs font-semibold text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/30" />
+            <button type="submit" class="h-11 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white text-xs font-bold shrink-0 transition">
+              담기
+            </button>
+          </form>
+
+          <!-- 자주 사는 자취 추천 칩 -->
+          <div>
+            <div class="text-[10px] font-bold text-slate-400 mb-1.5">⚡ 원터치 추천 추가</div>
+            <div id="shopQuickChips" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+          </div>
+        </div>
+
+        <!-- 체크한 항목 일괄 냉장고 입고 배너 (1개 이상 체크 시 노출) -->
+        <div id="bulkImportBar" class="hidden rounded-[20px] bg-gradient-to-r from-emerald-500 to-teal-600 p-3.5 text-white shadow-float">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div id="bulkImportTitle" class="text-xs font-extrabold">체크한 항목이 있어요!</div>
+              <div class="text-[11px] text-emerald-100 mt-0.5">보관 위치와 평균 유통기한을 자동 입력해요</div>
+            </div>
+            <button type="button" onclick="bulkTransferToFridge()"
+              class="shrink-0 rounded-2xl bg-white text-emerald-700 hover:bg-emerald-50 active:scale-95 px-3.5 py-2.5 text-xs font-extrabold shadow-sm transition">
+              📦 냉장고 일괄 입고
+            </button>
+          </div>
+        </div>
+
+        <!-- 장보기 리스트 -->
+        <div id="shoppingListContainer" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ==================== TAB 5: 리포트 & 설정 ==================== -->
+      <section id="view-report" class="tab-view hidden space-y-3.5">
+
+        <!-- 1. 자취 식비 방어 리포트 (SVG 도넛 + 금액) -->
+        <div class="rounded-[22px] bg-white dark:bg-slate-900 p-4 border border-slate-200/70 dark:border-slate-800 shadow-soft dark:shadow-cardDark">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">📊 자취 식비 방어 리포트</h2>
+              <p class="text-[11px] text-slate-400 mt-0.5">버리지 않고 알뜰하게 먹은 기록이에요</p>
+            </div>
+            <span id="reportBadge" class="rounded-xl bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 px-2.5 py-1 text-[11px] font-extrabold">완식왕</span>
+          </div>
+
+          <div class="flex items-center gap-4">
+            <!-- SVG 도넛 차트 -->
+            <div class="relative w-28 h-28 shrink-0 flex items-center justify-center">
+              <svg class="w-full h-full -rotate-90" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-width="11" class="text-slate-100 dark:text-slate-800" />
+                <circle id="donutConsumed" cx="50" cy="50" r="40" fill="none" stroke="#10b981" stroke-width="11" stroke-linecap="round"
+                  stroke-dasharray="251.33" stroke-dashoffset="251.33" class="transition-all duration-700" />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="donutPercent" class="text-xl font-extrabold text-slate-900 dark:text-white leading-none">0%</span>
+                <span class="text-[10px] font-bold text-slate-400 mt-1">완식률</span>
+              </div>
+            </div>
+
+            <!-- 아낀 금액 vs 버린 금액 -->
+            <div class="flex-1 space-y-2">
+              <div class="rounded-2xl bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-900/60 p-2.5">
+                <div class="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">💰 알뜰 완식 (방어한 식비)</div>
+                <div class="flex items-baseline justify-between mt-0.5">
+                  <span id="savedAmount" class="text-base font-extrabold text-emerald-700 dark:text-emerald-400">0원</span>
+                  <span id="consumedCount" class="text-[11px] font-bold text-emerald-600/80">0건</span>
+                </div>
+              </div>
+              <div class="rounded-2xl bg-rose-50/90 dark:bg-rose-950/40 border border-rose-200/70 dark:border-rose-900/60 p-2.5">
+                <div class="text-[10px] font-bold text-rose-700 dark:text-rose-300">💸 아까운 폐기 (버린 식비)</div>
+                <div class="flex items-baseline justify-between mt-0.5">
+                  <span id="wastedAmount" class="text-base font-extrabold text-rose-600 dark:text-rose-400">0원</span>
+                  <span id="wastedCount" class="text-[11px] font-bold text-rose-500/80">0건</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 보관 구역별 보유 비중 바 -->
+          <div class="mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800 space-y-2" id="zoneBreakdown">
+            <!-- JS 렌더링 -->
+          </div>
+        </div>
+
+        <!-- 2. 알람 & 알림 설정 -->
+        <div class="rounded-[22px] bg-white dark:bg-slate-900 p-4 border border-slate-200/70 dark:border-slate-800 shadow-soft dark:shadow-cardDark space-y-3.5">
+          <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">🔔 유통기한 알람 설정</h3>
+
+          <!-- 임박 기준일 선택 -->
+          <div>
+            <div class="flex items-center justify-between text-xs mb-2">
+              <span class="font-bold text-slate-700 dark:text-slate-300">임박 알람 기준 (D-N 이내)</span>
+              <span id="thresholdLabel" class="font-extrabold text-emerald-600 dark:text-emerald-400">D-3일 전부터</span>
+            </div>
+            <div class="grid grid-cols-5 gap-1.5" id="thresholdPills">
+              <button type="button" onclick="setAlertThreshold(1)" data-th="1" class="th-btn rounded-xl py-2 text-xs font-bold border transition">D-1</button>
+              <button type="button" onclick="setAlertThreshold(2)" data-th="2" class="th-btn rounded-xl py-2 text-xs font-bold border transition">D-2</button>
+              <button type="button" onclick="setAlertThreshold(3)" data-th="3" class="th-btn rounded-xl py-2 text-xs font-bold border transition">D-3</button>
+              <button type="button" onclick="setAlertThreshold(5)" data-th="5" class="th-btn rounded-xl py-2 text-xs font-bold border transition">D-5</button>
+              <button type="button" onclick="setAlertThreshold(7)" data-th="7" class="th-btn rounded-xl py-2 text-xs font-bold border transition">D-7</button>
+            </div>
+          </div>
+
+          <!-- 브라우저 푸시 알림 토글 -->
+          <div class="flex items-center justify-between py-1">
+            <div>
+              <div class="text-xs font-bold text-slate-800 dark:text-slate-200">브라우저 푸시 알람</div>
+              <div id="pushPermStatus" class="text-[11px] text-slate-400">임박 음식을 기기 알림으로 받아보세요</div>
+            </div>
+            <button type="button" onclick="togglePushNotification()" id="pushToggle"
+              class="w-12 h-7 rounded-full bg-slate-200 dark:bg-slate-700 p-1 transition flex items-center">
+              <span class="w-5 h-5 rounded-full bg-white shadow transition-transform"></span>
+            </button>
+          </div>
+
+          <!-- 효과음 토글 -->
+          <div class="flex items-center justify-between py-1">
+            <div>
+              <div class="text-xs font-bold text-slate-800 dark:text-slate-200">알람 효과음 (차임벨)</div>
+              <div class="text-[11px] text-slate-400">임박 알람 및 완료 시 부드러운 소리 재생</div>
+            </div>
+            <button type="button" onclick="toggleSound()" id="soundToggle"
+              class="w-12 h-7 rounded-full bg-emerald-500 p-1 transition flex items-center">
+              <span class="w-5 h-5 rounded-full bg-white shadow transition-transform translate-x-5"></span>
+            </button>
+          </div>
+
+          <!-- 다크모드 토글 -->
+          <div class="flex items-center justify-between py-1">
+            <div>
+              <div class="text-xs font-bold text-slate-800 dark:text-slate-200">다크 모드</div>
+              <div class="text-[11px] text-slate-400">밤에도 눈이 편한 어두운 화면</div>
+            </div>
+            <button type="button" onclick="toggleDarkMode()" id="darkSettingToggle"
+              class="w-12 h-7 rounded-full bg-slate-200 dark:bg-emerald-500 p-1 transition flex items-center">
+              <span class="w-5 h-5 rounded-full bg-white shadow transition-transform"></span>
+            </button>
+          </div>
+
+          <!-- 임박 알람 테스트 버튼 -->
+          <button type="button" onclick="sendTestAlert()"
+            class="w-full rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 hover:bg-amber-100 dark:hover:bg-amber-900/50 active:scale-[0.99] py-3 text-xs font-extrabold text-amber-800 dark:text-amber-300 transition flex items-center justify-center gap-1.5">
+            <span>🔔</span><span>임박 알람 테스트 보내기 (푸시 + 소리 + 팝업)</span>
+          </button>
+        </div>
+
+        <!-- 3. 최근 소비/폐기 활동 타임라인 -->
+        <div class="rounded-[22px] bg-white dark:bg-slate-900 p-4 border border-slate-200/70 dark:border-slate-800 shadow-soft dark:shadow-cardDark">
+          <div class="flex items-center justify-between mb-2.5">
+            <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">🕒 최근 냉장고 활동 기록</h3>
+            <span id="historyTotalCount" class="text-[11px] font-bold text-slate-400">0건</span>
+          </div>
+          <div id="historyList" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- 4. 데이터 백업 / 복원 / PWA 설치 -->
+        <div class="rounded-[22px] bg-white dark:bg-slate-900 p-4 border border-slate-200/70 dark:border-slate-800 shadow-soft dark:shadow-cardDark space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">💾 데이터 관리 & 앱 설치</h3>
+            <span id="storageEngineLabel" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500">IndexedDB</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="exportBackupJson()" class="rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 py-3 text-xs font-bold text-slate-700 dark:text-slate-200 transition">
+              📤 JSON 백업 저장
+            </button>
+            <label class="rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 py-3 text-xs font-bold text-slate-700 dark:text-slate-200 transition text-center cursor-pointer">
+              📥 JSON 복원 열기
+              <input type="file" id="importJsonInput" accept="application/json,.json" onchange="importBackupJson(event)" class="hidden" />
+            </label>
+            <button type="button" onclick="confirmRestoreSamples()" class="rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 active:scale-95 py-3 text-xs font-bold text-emerald-700 dark:text-emerald-300 transition">
+              🛒 자취 예시 채우기
+            </button>
+            <button type="button" onclick="confirmResetAll()" class="rounded-2xl bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 active:scale-95 py-3 text-xs font-bold text-rose-600 dark:text-rose-400 transition">
+              🧹 전체 초기화
+            </button>
+          </div>
+          <button type="button" onclick="openPwaModal()"
+            class="w-full rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 active:scale-[0.99] py-3 text-xs font-extrabold transition">
+            📲 스마트폰 홈 화면에 앱처럼 설치하기
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ==================== 플로팅 식재료 추가 버튼 (FAB - 냉장고/캘린더 탭) ==================== -->
+    <button type="button" id="fabAddBtn" onclick="openAddModal()"
+      class="fixed bottom-[84px] right-4 sm:right-auto sm:left-[calc(50%+158px)] z-30 h-14 px-5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 active:scale-95 text-white font-extrabold text-sm shadow-float flex items-center gap-1.5 transition">
+      <span class="text-lg leading-none">＋</span>
+      <span>추가</span>
+    </button>
+
+    <!-- ==================== 하단 고정 5탭 내비게이션 바 ==================== -->
+    <nav class="fixed-bar-desktop fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-white/95 dark:bg-[#0F172A]/95 backdrop-blur-xl border-t border-slate-200/80 dark:border-slate-800 px-2 pt-1.5 safe-bottom grid grid-cols-5">
+      <button type="button" onclick="switchTab('fridge')" data-nav="fridge" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-emerald-600 dark:text-emerald-400 transition">
+        <span class="text-xl leading-none">🧊</span>
+        <span class="text-[10px] font-extrabold mt-1">냉장고</span>
+      </button>
+      <button type="button" onclick="switchTab('calendar')" data-nav="calendar" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-400 dark:text-slate-500 transition">
+        <span class="text-xl leading-none">📅</span>
+        <span class="text-[10px] font-bold mt-1">캘린더</span>
+      </button>
+      <button type="button" onclick="switchTab('recipes')" data-nav="recipes" class="nav-btn relative flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-400 dark:text-slate-500 transition">
+        <span class="text-xl leading-none">🍳</span>
+        <span class="text-[10px] font-bold mt-1">냉털레시피</span>
+        <span id="navRecipeDot" class="hidden absolute top-1 right-4 w-2 h-2 rounded-full bg-orange-500"></span>
+      </button>
+      <button type="button" onclick="switchTab('shopping')" data-nav="shopping" class="nav-btn relative flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-400 dark:text-slate-500 transition">
+        <span class="text-xl leading-none">🛒</span>
+        <span class="text-[10px] font-bold mt-1">장보기</span>
+        <span id="navShopBadge" class="hidden absolute top-0.5 right-3 min-w-[16px] h-4 px-1 rounded-full bg-emerald-500 text-white text-[9px] font-extrabold flex items-center justify-center">0</span>
+      </button>
+      <button type="button" onclick="switchTab('report')" data-nav="report" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-400 dark:text-slate-500 transition">
+        <span class="text-xl leading-none">📊</span>
+        <span class="text-[10px] font-bold mt-1">리포트</span>
+      </button>
+    </nav>
+
+    <!-- ==================== 스마트 스낵바 (액션 + 실행취소 지원) ==================== -->
+    <div id="snackbar" class="pointer-events-none fixed bottom-24 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-32px)] max-w-[448px] opacity-0 translate-y-4 transition-all duration-200">
+      <div class="pointer-events-auto rounded-2xl bg-slate-900/95 dark:bg-slate-800/95 backdrop-blur text-white px-4 py-3 shadow-2xl flex items-center justify-between gap-2.5 border border-white/10">
+        <span id="snackbarMsg" class="text-xs font-semibold leading-snug">알림 메시지</span>
+        <div id="snackbarActions" class="flex items-center gap-1.5 shrink-0"></div>
+      </div>
+    </div>
+
+    <!-- ==================== 인앱 푸시 알림 배너 (OS 알림 미지원/테스트용) ==================== -->
+    <div id="inAppPush" class="pointer-events-none fixed top-3 left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-24px)] max-w-[456px] -translate-y-28 opacity-0 transition-all duration-300">
+      <div class="pointer-events-auto rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-rose-200 dark:border-rose-800/80 p-3.5 shadow-2xl flex items-start gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-rose-500 to-orange-500 text-white flex items-center justify-center text-lg shrink-0">🔔</div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold text-rose-500">프레시룸 임박 알람</span>
+            <span class="text-[10px] text-slate-400">방금 전</span>
+          </div>
+          <div id="inAppPushTitle" class="text-xs font-extrabold text-slate-900 dark:text-white mt-0.5 truncate">유통기한 임박 식재료 안내</div>
+          <div id="inAppPushBody" class="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 line-clamp-2"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 모달 1: 🚨 D-3 유통기한 임박 알람 드로어 ==================== -->
+    <div id="urgentModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="w-full max-w-[480px] rounded-t-[28px] sm:rounded-[28px] bg-white dark:bg-slate-900 p-5 pb-6 shadow-2xl max-h-[88vh] flex flex-col animate-slideUp">
+        <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div class="flex items-center gap-2.5">
+            <div class="w-11 h-11 rounded-2xl bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 flex items-center justify-center text-2xl shrink-0">🚨</div>
+            <div>
+              <h2 id="urgentModalTitle" class="text-base font-extrabold text-slate-900 dark:text-white">유통기한 임박 알람 (D-3 이내)</h2>
+              <p id="urgentModalSub" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">버리기 전에 오늘 먹거나 냉동실로 구출하세요!</p>
+            </div>
+          </div>
+          <button type="button" onclick="closeUrgentModal()" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 font-bold text-sm shrink-0">✕</button>
+        </div>
+
+        <div id="urgentModalList" class="flex-1 overflow-y-auto py-3 space-y-2.5">
+          <!-- JS 동적 렌더링 -->
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+          <button type="button" onclick="dismissUrgentToday()" class="rounded-2xl px-3.5 py-2.5 text-xs font-bold text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            오늘 하루 보지 않기
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeUrgentModal(); switchTab('recipes');" class="rounded-2xl bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 px-3.5 py-2.5 text-xs font-extrabold transition">
+              🍳 냉털 레시피 보기
+            </button>
+            <button type="button" onclick="closeUrgentModal()" class="rounded-2xl bg-slate-900 dark:bg-emerald-500 text-white px-4 py-2.5 text-xs font-extrabold transition">
+              확인
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 모달 2: 🛒 식재료 등록 / 수정 바텀시트 ==================== -->
+    <div id="addModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-end justify-center">
+      <div class="w-full max-w-[480px] rounded-t-[28px] bg-white dark:bg-slate-900 shadow-2xl max-h-[92vh] flex flex-col animate-slideUp">
+        <!-- 모달 헤더 -->
+        <div class="flex items-center justify-between px-5 pt-4 pb-3 border-b border-slate-100 dark:border-slate-800 shrink-0">
+          <h2 id="addModalTitle" class="text-base font-extrabold text-slate-900 dark:text-white">🛒 식재료 등록</h2>
+          <button type="button" onclick="closeAddModal()" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 font-bold text-sm">✕</button>
+        </div>
+
+        <!-- 스크롤 가능한 폼 본문 -->
+        <form id="foodForm" onsubmit="handleFoodSubmit(event)" class="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+          <input type="hidden" id="editId" value="" />
+
+          <!-- 1. 카메라 직접 촬영 / 앨범 사진 선택 영역 -->
+          <div class="rounded-[20px] bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80 p-3">
+            <div class="flex items-center gap-3">
+              <!-- 미리보기 썸네일 -->
+              <div id="formPhotoPreviewBox" class="relative w-20 h-20 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
+                <span id="formEmojiDisplay" class="text-4xl">🥗</span>
+                <img id="formPhotoImg" src="" alt="식재료 사진" class="hidden w-full h-full object-cover" />
+                <button type="button" id="removePhotoBtn" onclick="clearFormPhoto()"
+                  class="hidden absolute top-1 right-1 w-6 h-6 rounded-full bg-slate-900/75 text-white text-[10px] font-bold flex items-center justify-center">✕</button>
+              </div>
+
+              <!-- 카메라 / 앨범 버튼 -->
+              <div class="flex-1 space-y-1.5">
+                <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400">📸 식재료 실물 사진 (자동 용량 최적화)</div>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <label class="h-10 rounded-xl bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white text-[11px] font-extrabold flex items-center justify-center gap-1 cursor-pointer shadow-sm transition">
+                    <span>📷</span><span>카메라 촬영</span>
+                    <input type="file" id="cameraInput" accept="image/*" capture="environment" onchange="handlePhotoUpload(event)" class="hidden" />
+                  </label>
+                  <label class="h-10 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 text-slate-700 dark:text-slate-200 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer transition">
+                    <span>🖼️</span><span>앨범 선택</span>
+                    <input type="file" id="galleryInput" accept="image/*" onchange="handlePhotoUpload(event)" class="hidden" />
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- 이모지 빠른 선택 (사진 미사용 시) -->
+            <div class="mt-2.5 flex items-center gap-1 overflow-x-auto no-scrollbar pt-1" id="emojiPickerRow"></div>
+          </div>
+
+          <!-- 2. 30+ 자취 필수템 원터치 퀵칩 -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-extrabold text-slate-500 dark:text-slate-400">⚡ 자취 필수템 원터치 자동입력</span>
+              <div class="flex gap-1 text-[10px] font-bold" id="presetCatTabs">
+                <button type="button" onclick="setPresetCat('ALL')" data-pcat="ALL" class="pcat-btn px-2 py-0.5 rounded-lg bg-slate-900 dark:bg-emerald-500 text-white">전체</button>
+                <button type="button" onclick="setPresetCat('FRESH')" data-pcat="FRESH" class="pcat-btn px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500">신선</button>
+                <button type="button" onclick="setPresetCat('MEAT')" data-pcat="MEAT" class="pcat-btn px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500">육류·간편</button>
+                <button type="button" onclick="setPresetCat('SAUCE')" data-pcat="SAUCE" class="pcat-btn px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500">소스·상온</button>
+              </div>
+            </div>
+            <div id="presetChipsBox" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+          </div>
+
+          <!-- 3. 음식 이름 & 카테고리 -->
+          <div class="grid grid-cols-3 gap-2">
+            <div class="col-span-2">
+              <label for="fName" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">음식 이름 *</label>
+              <input type="text" id="fName" required placeholder="예: 서울우유 1L, 삼겹살"
+                class="w-full h-11 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3.5 text-sm font-bold text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/30" />
+            </div>
+            <div>
+              <label for="fCategory" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">분류</label>
+              <select id="fCategory" class="w-full h-11 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-none">
+                <option value="유제품/달걀">유제품/달걀</option>
+                <option value="채소/과일">채소/과일</option>
+                <option value="육류/어류">육류/어류</option>
+                <option value="두부/반찬">두부/반찬</option>
+                <option value="냉동/간편식">냉동/간편식</option>
+                <option value="빵/곡물">빵/곡물</option>
+                <option value="소스/조미료">소스/조미료</option>
+                <option value="음료/기타">음료/기타</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 4. 보관 구역 4종 -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">보관 구역</label>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button type="button" onclick="selectFormStorage('FRIDGE')" data-fstorage="FRIDGE" class="fstorage-btn h-11 rounded-2xl text-xs font-bold border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 transition">❄️ 냉장</button>
+              <button type="button" onclick="selectFormStorage('FREEZER')" data-fstorage="FREEZER" class="fstorage-btn h-11 rounded-2xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition">🧊 냉동</button>
+              <button type="button" onclick="selectFormStorage('PANTRY')" data-fstorage="PANTRY" class="fstorage-btn h-11 rounded-2xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition">🧺 실온</button>
+              <button type="button" onclick="selectFormStorage('SAUCE')" data-fstorage="SAUCE" class="fstorage-btn h-11 rounded-2xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition">🧂 소스</button>
+            </div>
+            <input type="hidden" id="fStorage" value="FRIDGE" />
+          </div>
+
+          <!-- 5. 유통기한 입력 모드 (직접 입력 vs 구매일+보관일수 자동계산) -->
+          <div class="rounded-[20px] bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 p-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="inline-flex rounded-xl bg-slate-200/80 dark:bg-slate-700 p-0.5 text-[11px] font-bold">
+                <button type="button" onclick="setDateMode('DIRECT')" id="dmodeDirect" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition">소비기한 직접</button>
+                <button type="button" onclick="setDateMode('CALC')" id="dmodeCalc" class="px-2.5 py-1 rounded-lg text-slate-500 dark:text-slate-300 transition">구매일+일수</button>
+              </div>
+              <span id="formDdayBadge" class="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">D-7</span>
+            </div>
+
+            <!-- 직접 입력 UI -->
+            <div id="dateModeDirectBox">
+              <input type="date" id="fExpiry" required onchange="updateFormDday()"
+                class="w-full h-11 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30" />
+            </div>
+
+            <!-- 구매일 + 보관일수 자동 계산 UI -->
+            <div id="dateModeCalcBox" class="hidden grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-400 mb-1">구매/제조일</label>
+                <input type="date" id="fBuyDate" onchange="recalcExpiryFromBuy()"
+                  class="w-full h-10 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2.5 text-xs font-bold text-slate-900 dark:text-white" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-400 mb-1">보관일수 (일)</label>
+                <input type="number" id="fShelfDays" min="1" max="1000" value="7" oninput="recalcExpiryFromBuy()"
+                  class="w-full h-10 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 text-xs font-bold text-slate-900 dark:text-white" />
+              </div>
+            </div>
+
+            <!-- 빠른 기간 설정 칩 -->
+            <div class="grid grid-cols-7 gap-1">
+              <button type="button" onclick="applyQuickDays(2)" class="rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-emerald-500 py-1.5 text-[10px] font-bold text-slate-700 dark:text-slate-200 active:scale-95">+2일</button>
+              <button type="button" onclick="applyQuickDays(3)" class="rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-emerald-500 py-1.5 text-[10px] font-bold text-slate-700 dark:text-slate-200 active:scale-95">+3일</button>
+              <button type="button" onclick="applyQuickDays(5)" class="rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-emerald-500 py-1.5 text-[10px] font-bold text-slate-700 dark:text-slate-200 active:scale-95">+5일</button>
+              <button type="button" onclick="applyQuickDays(7)" class="rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-emerald-500 py-1.5 text-[10px] font-bold text-slate-700 dark:text-slate-200 active:scale-95">+7일</button>
+              <button type="button" onclick="applyQuickDays(14)" class="rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-emerald-500 py-1.5 text-[10px] font-bold text-slate-700 dark:text-slate-200 active:scale-95">+14일</button>
+              <button type="button" onclick="applyQuickDays(30)" class="rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-emerald-500 py-1.5 text-[10px] font-bold text-slate-700 dark:text-slate-200 active:scale-95">+30일</button>
+              <button type="button" onclick="applyQuickDays(180)" class="rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-emerald-500 py-1.5 text-[10px] font-bold text-slate-700 dark:text-slate-200 active:scale-95">+6달</button>
+            </div>
+          </div>
+
+          <!-- 6. 개봉 여부 토글 + 스마트 소비기한 단축 추천 -->
+          <div class="rounded-[20px] bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-700 dark:text-slate-300">개봉 상태</span>
+              <div class="inline-flex rounded-xl bg-slate-200/80 dark:bg-slate-700 p-0.5 text-xs font-bold">
+                <button type="button" onclick="setFormOpened(false)" id="fOpenNo" class="px-3 py-1 rounded-lg bg-white dark:bg-slate-900 text-slate-800 dark:text-white shadow-sm transition">🔒 미개봉</button>
+                <button type="button" onclick="setFormOpened(true)" id="fOpenYes" class="px-3 py-1 rounded-lg text-slate-500 dark:text-slate-300 transition">🔓 개봉함</button>
+              </div>
+              <input type="hidden" id="fOpened" value="false" />
+            </div>
+
+            <!-- 개봉 시 자동 노출되는 스마트 소비기한 추천 -->
+            <div id="openedSmartTip" class="hidden rounded-xl bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 px-3 py-2 flex items-center justify-between gap-2">
+              <span id="openedSmartText" class="text-[11px] font-semibold text-sky-800 dark:text-sky-200">💡 개봉 후 신선도 유지: +3일 권장</span>
+              <button type="button" id="openedSmartApplyBtn" onclick="applyOpenedSuggestion()" class="shrink-0 rounded-lg bg-sky-600 text-white px-2.5 py-1 text-[10px] font-extrabold active:scale-95">적용</button>
+            </div>
+          </div>
+
+          <!-- 7. 수량/단위 + 잔량 + 가격 -->
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label for="fQty" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">수량</label>
+              <input type="number" id="fQty" min="1" value="1"
+                class="w-full h-11 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 text-sm font-bold text-slate-900 dark:text-white" />
+            </div>
+            <div>
+              <label for="fUnit" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">단위</label>
+              <select id="fUnit" class="w-full h-11 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 text-xs font-bold text-slate-900 dark:text-white">
+                <option value="개">개</option>
+                <option value="팩">팩</option>
+                <option value="병">병</option>
+                <option value="봉">봉</option>
+                <option value="모">모</option>
+                <option value="단">단</option>
+                <option value="구">구</option>
+                <option value="g">g</option>
+                <option value="ml">ml</option>
+              </select>
+            </div>
+            <div>
+              <label for="fPrice" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">가격 (원)</label>
+              <input type="number" id="fPrice" min="0" step="100" placeholder="3500"
+                class="w-full h-11 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 text-sm font-bold text-slate-900 dark:text-white" />
+            </div>
+          </div>
+
+          <!-- 잔량 선택 -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300">남은 양 (잔량)</label>
+              <span id="fRemainLabel" class="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">100%</span>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button type="button" onclick="selectFormRemain(100)" data-frem="100" class="frem-btn py-2 rounded-xl text-xs font-bold border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">100%</button>
+              <button type="button" onclick="selectFormRemain(75)" data-frem="75" class="frem-btn py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300">75%</button>
+              <button type="button" onclick="selectFormRemain(50)" data-frem="50" class="frem-btn py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300">50%</button>
+              <button type="button" onclick="selectFormRemain(25)" data-frem="25" class="frem-btn py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300">25%</button>
+            </div>
+            <input type="hidden" id="fRemaining" value="100" />
+          </div>
+
+          <!-- 메모 -->
+          <div>
+            <label for="fMemo" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">메모 (선택)</label>
+            <input type="text" id="fMemo" placeholder="예: 윗칸 안쪽, 송송 썰어서 보관 중"
+              class="w-full h-11 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3.5 text-xs font-semibold text-slate-900 dark:text-white" />
+          </div>
+
+          <!-- 제출 버튼 -->
+          <div class="pt-1 pb-2 flex gap-2">
+            <button type="button" onclick="closeAddModal()" class="w-1/3 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold active:scale-95 transition">취소</button>
+            <button type="submit" id="fSubmitBtn" class="w-2/3 h-12 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-sm font-extrabold shadow-float active:scale-[0.98] transition">냉장고에 넣기</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== 모달 3: 🖼️ 사진 확대 라이트박스 ==================== -->
+    <div id="lightboxModal" class="hidden fixed inset-0 z-[55] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="w-full max-w-[440px] rounded-[28px] bg-white dark:bg-slate-900 overflow-hidden shadow-2xl animate-popIn">
+        <div class="relative bg-slate-100 dark:bg-slate-800 aspect-square flex items-center justify-center overflow-hidden">
+          <img id="lightboxImg" src="" alt="식재료 확대 사진" class="hidden w-full h-full object-cover" />
+          <div id="lightboxEmoji" class="text-8xl">🥗</div>
+          <button type="button" onclick="closeLightbox()" class="absolute top-3 right-3 w-10 h-10 rounded-full bg-slate-900/70 text-white font-bold text-sm flex items-center justify-center">✕</button>
+          <span id="lightboxDday" class="absolute top-3 left-3 rounded-xl px-3 py-1.5 text-xs font-extrabold shadow-md">D-3</span>
+        </div>
+        <div class="p-4 space-y-3">
+          <div>
+            <h3 id="lightboxName" class="text-base font-extrabold text-slate-900 dark:text-white">음식 이름</h3>
+            <p id="lightboxMeta" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">보관 정보</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="h-11 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition">
+              <span>📷</span><span>사진 찍기/변경</span>
+              <input type="file" id="lightboxPhotoInput" accept="image/*" capture="environment" onchange="handleQuickLightboxPhoto(event)" class="hidden" />
+            </label>
+            <button type="button" id="lightboxEditBtn" class="h-11 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold active:scale-95 transition">
+              ✏️ 상세 정보 수정
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 모달 4: 🍳 냉털 레시피 상세 모달 ==================== -->
+    <div id="recipeModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="w-full max-w-[480px] rounded-t-[28px] sm:rounded-[28px] bg-white dark:bg-slate-900 shadow-2xl max-h-[88vh] flex flex-col animate-slideUp">
+        <div class="px-5 pt-4 pb-3 border-b border-slate-100 dark:border-slate-800 flex items-start justify-between gap-2">
+          <div class="flex items-center gap-3">
+            <div id="rmEmoji" class="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950 flex items-center justify-center text-3xl shrink-0">🍳</div>
+            <div>
+              <h3 id="rmTitle" class="text-base font-extrabold text-slate-900 dark:text-white">레시피 이름</h3>
+              <p id="rmMeta" class="text-xs font-semibold text-slate-400 mt-0.5">10분 · 초급</p>
+            </div>
+          </div>
+          <button type="button" onclick="closeRecipeModal()" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 font-bold text-sm">✕</button>
+        </div>
+
+        <div id="rmBody" class="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+          <!-- JS 렌더링 -->
+        </div>
+
+        <div class="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 flex gap-2">
+          <button type="button" id="rmAddMissingBtn" class="hidden flex-1 h-11 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold active:scale-95 transition">
+            🛒 없는 재료 모두 장보기 담기
+          </button>
+          <button type="button" onclick="closeRecipeModal()" class="px-5 h-11 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold">
+            닫기
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 모달 5: 커스텀 확인창 (alert/confirm 완전 대체) ==================== -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-[65] bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4">
+      <div class="w-full max-w-[340px] rounded-[26px] bg-white dark:bg-slate-900 p-5 shadow-2xl animate-popIn">
+        <h3 id="cmTitle" class="text-base font-extrabold text-slate-900 dark:text-white">확인</h3>
+        <p id="cmDesc" class="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">진행할까요?</p>
+        <div class="mt-5 flex gap-2">
+          <button type="button" onclick="closeConfirmModal()" class="flex-1 h-11 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold">취소</button>
+          <button type="button" id="cmOkBtn" class="flex-1 h-11 rounded-2xl bg-rose-500 text-white text-xs font-extrabold">확인</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 모달 6: 📲 PWA 홈 화면 추가 안내 ==================== -->
+    <div id="pwaModal" class="hidden fixed inset-0 z-[65] bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4">
+      <div class="w-full max-w-[360px] rounded-[28px] bg-white dark:bg-slate-900 p-5 shadow-2xl animate-popIn">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-base font-extrabold text-slate-900 dark:text-white">📲 홈 화면에 앱처럼 설치하기</h3>
+          <button type="button" onclick="closePwaModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold text-xs flex items-center justify-center">✕</button>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mb-3.5">
+          앱스토어 설치 없이 스마트폰 바탕화면에 <b>프레시룸 아이콘</b>을 추가해 일반 앱처럼 전체 화면으로 쓸 수 있어요.
+        </p>
+        <div class="space-y-2.5 text-xs">
+          <div class="rounded-2xl bg-slate-50 dark:bg-slate-800 p-3.5 border border-slate-200/70 dark:border-slate-700">
+            <div class="font-extrabold text-slate-900 dark:text-white mb-1">🤖 갤럭시 (Chrome / 삼성 인터넷)</div>
+            <p class="text-slate-600 dark:text-slate-300 leading-relaxed">화면 우측 상단 또는 하단 <b>메뉴(⋮ / ≡)</b> → <b>[홈 화면에 추가]</b> 또는 <b>[현재 페이지 추가]</b>를 누르세요.</p>
+          </div>
+          <div class="rounded-2xl bg-slate-50 dark:bg-slate-800 p-3.5 border border-slate-200/70 dark:border-slate-700">
+            <div class="font-extrabold text-slate-900 dark:text-white mb-1">🍎 아이폰 (Safari)</div>
+            <p class="text-slate-600 dark:text-slate-300 leading-relaxed">하단 중앙의 <b>공유 버튼(□↑)</b> → 메뉴를 올려 <b>[홈 화면에 추가]</b> → 우측 상단 <b>[추가]</b>를 누르세요.</p>
+          </div>
+        </div>
+        <button type="button" onclick="closePwaModal()" class="mt-4 w-full h-11 rounded-2xl bg-slate-900 dark:bg-emerald-500 text-white text-xs font-extrabold">
+          알겠어요!
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ==================== 애플리케이션 코어 스크립트 ==================== -->
+  <script>
+    'use strict';
+
+    /* =========================================================================
+       1. 상수 및 마스터 데이터베이스 (자취 필수템 32종 + 냉털 레시피 22종)
+       ========================================================================= */
+    const STORAGE_META = {
+      FRIDGE:  { label: '냉장',     emoji: '❄️', color: 'sky',     bar: 'bg-sky-500' },
+      FREEZER: { label: '냉동',     emoji: '🧊', color: 'indigo',  bar: 'bg-indigo-500' },
+      PANTRY:  { label: '실온',     emoji: '🧺', color: 'amber',   bar: 'bg-amber-500' },
+      SAUCE:   { label: '소스/조미료', emoji: '🧂', color: 'emerald', bar: 'bg-emerald-500' }
+    };
+
+    const QUICK_EMOJIS = ['🥛','🥚','🧈','🧀','🥩','🍗','🥓','🐟','🥬','🧅','🍅','🍎','🍌','🍄','🍞','🍚','🥟','🍜','🥫','🍶','🧂','🥗','🍱','🍰'];
+
+    // 32종 원룸 자취 필수 식재료 프리셋
+    const PRESETS = [
+      // 신선 / 유제품·채소 (FRESH)
+      { pcat:'FRESH', emoji:'🥛', name:'우유',       cat:'유제품/달걀', storage:'FRIDGE',  days:7,   price:2900, unit:'팩', openedDays:3 },
+      { pcat:'FRESH', emoji:'🥚', name:'계란',       cat:'유제품/달걀', storage:'FRIDGE',  days:14,  price:5800, unit:'구', openedDays:10 },
+      { pcat:'FRESH', emoji:'🧊', name:'두부',       cat:'두부/반찬',   storage:'FRIDGE',  days:5,   price:2000, unit:'모', openedDays:2 },
+      { pcat:'FRESH', emoji:'🧅', name:'대파',       cat:'채소/과일',   storage:'FRIDGE',  days:7,   price:2500, unit:'단', openedDays:5 },
+      { pcat:'FRESH', emoji:'🧅', name:'양파',       cat:'채소/과일',   storage:'PANTRY',  days:14,  price:3000, unit:'개', openedDays:5 },
+      { pcat:'FRESH', emoji:'🍅', name:'방울토마토', cat:'채소/과일',   storage:'FRIDGE',  days:6,   price:4900, unit:'팩', openedDays:4 },
+      { pcat:'FRESH', emoji:'🌱', name:'콩나물',     cat:'채소/과일',   storage:'FRIDGE',  days:4,   price:1500, unit:'봉', openedDays:2 },
+      { pcat:'FRESH', emoji:'🍄', name:'버섯',       cat:'채소/과일',   storage:'FRIDGE',  days:6,   price:2200, unit:'팩', openedDays:3 },
+      { pcat:'FRESH', emoji:'🍎', name:'사과',       cat:'채소/과일',   storage:'FRIDGE',  days:14,  price:5000, unit:'개', openedDays:3 },
+      { pcat:'FRESH', emoji:'🍌', name:'바나나',     cat:'채소/과일',   storage:'PANTRY',  days:5,   price:3500, unit:'송이', openedDays:3 },
+      { pcat:'FRESH', emoji:'🥬', name:'김치',       cat:'두부/반찬',   storage:'FRIDGE',  days:30,  price:8500, unit:'통', openedDays:21 },
+      { pcat:'FRESH', emoji:'🥣', name:'요거트',     cat:'유제품/달걀', storage:'FRIDGE',  days:10,  price:3200, unit:'개', openedDays:3 },
+      { pcat:'FRESH', emoji:'🧀', name:'슬라이스치즈', cat:'유제품/달걀', storage:'FRIDGE', days:21, price:4200, unit:'팩', openedDays:10 },
+      { pcat:'FRESH', emoji:'🧈', name:'버터',       cat:'유제품/달걀', storage:'FRIDGE',  days:45,  price:5500, unit:'개', openedDays:21 },
+      { pcat:'FRESH', emoji:'🥬', name:'양배추',     cat:'채소/과일',   storage:'FRIDGE',  days:10,  price:3000, unit:'통', openedDays:5 },
+
+      // 육류 / 간편·냉동 (MEAT)
+      { pcat:'MEAT',  emoji:'🥩', name:'삼겹살',     cat:'육류/어류',   storage:'FRIDGE',  days:3,   price:11000, unit:'팩', openedDays:2 },
+      { pcat:'MEAT',  emoji:'🍗', name:'닭가슴살',   cat:'육류/어류',   storage:'FREEZER', days:60,  price:2500, unit:'팩', openedDays:2 },
+      { pcat:'MEAT',  emoji:'🍖', name:'스팸/햄',    cat:'육류/어류',   storage:'PANTRY',  days:180, price:4200, unit:'캔', openedDays:4 },
+      { pcat:'MEAT',  emoji:'🐟', name:'참치캔',     cat:'육류/어류',   storage:'PANTRY',  days:365, price:2600, unit:'캔', openedDays:2 },
+      { pcat:'MEAT',  emoji:'🥟', name:'냉동만두',   cat:'냉동/간편식', storage:'FREEZER', days:90,  price:8900, unit:'봉', openedDays:30 },
+      { pcat:'MEAT',  emoji:'🍳', name:'냉동볶음밥', cat:'냉동/간편식', storage:'FREEZER', days:90,  price:3500, unit:'봉', openedDays:30 },
+      { pcat:'MEAT',  emoji:'🍞', name:'식빵',       cat:'빵/곡물',     storage:'FREEZER', days:30,  price:3200, unit:'봉', openedDays:5 },
+      { pcat:'MEAT',  emoji:'🍚', name:'햇반',       cat:'빵/곡물',     storage:'PANTRY',  days:120, price:7500, unit:'개', openedDays:1 },
+      { pcat:'MEAT',  emoji:'🍜', name:'라면',       cat:'냉동/간편식', storage:'PANTRY',  days:120, price:4500, unit:'봉', openedDays:1 },
+      { pcat:'MEAT',  emoji:'🌭', name:'비엔나소시지', cat:'육류/어류', storage:'FRIDGE',  days:14,  price:3900, unit:'봉', openedDays:5 },
+
+      // 소스 / 조미료 (SAUCE)
+      { pcat:'SAUCE', emoji:'🍶', name:'진간장',     cat:'소스/조미료', storage:'SAUCE',   days:180, price:4200, unit:'병', openedDays:120 },
+      { pcat:'SAUCE', emoji:'🦪', name:'굴소스',     cat:'소스/조미료', storage:'SAUCE',   days:180, price:4500, unit:'병', openedDays:90 },
+      { pcat:'SAUCE', emoji:'🫙', name:'참기름',     cat:'소스/조미료', storage:'SAUCE',   days:180, price:6500, unit:'병', openedDays:90 },
+      { pcat:'SAUCE', emoji:'🧴', name:'마요네즈',   cat:'소스/조미료', storage:'SAUCE',   days:120, price:3800, unit:'개', openedDays:60 },
+      { pcat:'SAUCE', emoji:'🍅', name:'케첩',       cat:'소스/조미료', storage:'SAUCE',   days:150, price:2900, unit:'개', openedDays:90 },
+      { pcat:'SAUCE', emoji:'🌶️', name:'고추장',     cat:'소스/조미료', storage:'SAUCE',   days:180, price:5200, unit:'통', openedDays:120 },
+      { pcat:'SAUCE', emoji:'🧄', name:'다진마늘',   cat:'소스/조미료', storage:'FREEZER', days:60,  price:3500, unit:'통', openedDays:14 }
+    ];
+
+    // 22종 원룸 자취생 1인분 냉털 레시피 DB
+    const RECIPES = [
+      {
+        id:'r1', emoji:'🍳', name:'초간단 버터 간장계란밥', time:5, level:'초초급',
+        desc:'설거지 1개! 자취생 영혼의 소울푸드',
+        ingredients:['계란','햇반','진간장','버터','대파'],
+        steps:['따뜻하게 데운 햇반(밥)을 그릇에 담아요.','팬에 버터 한 조각을 녹이고 계란 프라이를 반숙으로 부쳐요.','밥 위에 반숙 계란과 송송 썬 대파를 올려요.','진간장 1.5큰술(취향껏 참기름 1큰술)을 둘러 쓱쓱 비벼 먹어요!']
+      },
+      {
+        id:'r2', emoji:'🍲', name:'든든한 두부김치', time:12, level:'초급',
+        desc:'임박한 두부와 김치를 한 방에 해결하는 최고의 메뉴',
+        ingredients:['두부','김치','대파','삼겹살','참기름'],
+        steps:['두부는 먹기 좋게 썰어 끓는 물에 2분간 데치거나 전자레인지에 2분 돌려요.','팬에 삼겹살(없으면 식용유)을 굽다가 먹기 좋게 썬 김치를 넣고 볶아요.','설탕 반 큰술과 참기름, 송송 썬 대파를 넣어 감칠맛을 올려요.','접시 가장자리에 따뜻한 두부를 두르고 가운데 볶음김치를 담아 완성!']
+      },
+      {
+        id:'r3', emoji:'🍅', name:'폭신 토마토 달걀볶음 (토달볶)', time:8, level:'초급',
+        desc:'임박 방울토마토 구출 1순위! 건강하고 든든한 한 끼',
+        ingredients:['방울토마토','계란','대파','굴소스'],
+        steps:['방울토마토는 반으로 자르고, 계란 2~3개는 소금 한 꼬집 넣어 풀어줘요.','기름 두른 팬에 계란을 80%만 익혀 스크램블한 뒤 잠시 덜어둬요.','같은 팬에 대파와 방울토마토를 넣고 굴소스 0.5큰술을 넣어 1분 볶아요.','덜어둔 계란을 다시 넣고 30초만 가볍게 섞어 완성!']
+      },
+      {
+        id:'r4', emoji:'🍞', name:'촉촉 우유 프렌치토스트', time:10, level:'초급',
+        desc:'남은 우유와 식빵, 계란으로 만드는 브런치 감성',
+        ingredients:['식빵','우유','계란','버터'],
+        steps:['넓은 그릇에 계란 2개, 우유 4큰술, 설탕 1큰술을 잘 섞어요.','식빵을 계란물에 앞뒤로 촉촉하게 푹 적셔줘요.','약불 팬에 버터를 녹이고 식빵을 노릇노릇하게 앞뒤로 구워요.','취향에 따라 설탕이나 꿀을 살짝 뿌려 즐겨요!']
+      },
+      {
+        id:'r5', emoji:'🍜', name:'파기름 대파 계란라면', time:7, level:'초초급',
+        desc:'대파 듬뿍 넣어 해장·야식으로 완벽한 업그레이드 라면',
+        ingredients:['라면','대파','계란'],
+        steps:['냄비에 식용유 1큰술과 썬 대파를 넣고 중불에 1분 볶아 파기름을 내요.','물 500ml와 라면 스프를 넣고 팔팔 끓여요.','면이 반쯤 익으면 계란을 톡 깨 넣고 젓지 말고 1분 더 끓여요.','남은 대파를 고명으로 올려 뜨끈하게 먹어요!']
+      },
+      {
+        id:'r6', emoji:'🍛', name:'꿀맛 스팸마요 덮밥', time:10, level:'초급',
+        desc:'한솥 부럽지 않은 단짠단짠 자취생 최애 덮밥',
+        ingredients:['스팸','계란','마요네즈','햇반','진간장','대파'],
+        steps:['스팸은 깍둑썰기해 노릇하게 굽고, 계란 2개는 스크램블해요.','간장 1.5큰술, 설탕 1큰술, 물 2큰술을 섞어 데리야끼 소스를 살짝 끓여요.','밥 위에 소스 → 스크램블 에그 → 구운 스팸을 순서대로 올려요.','마요네즈를 지그재그로 뿌리고 대파(또는 김가루)를 올려 완성!']
+      },
+      {
+        id:'r7', emoji:'🥘', name:'불맛 삼겹살 김치볶음밥', time:15, level:'초급',
+        desc:'고기와 김치만 있으면 무조건 성공하는 실패 없는 맛',
+        ingredients:['삼겹살','김치','햇반','계란','대파','참기름'],
+        steps:['삼겹살을 먹기 좋게 잘라 기름이 나오도록 노릇하게 구워요.','대파와 잘게 썬 김치를 넣고 삼겹살 기름에 달달 볶아요.','밥을 넣고 중불에서 고슬고슬하게 볶은 뒤 참기름을 한 바퀴 둘러요.','반숙 계란 프라이를 딱 올려주면 식당 퀄리티 완성!']
+      },
+      {
+        id:'r8', emoji:'🍲', name:'10분 컷 참치 김치찌개', time:12, level:'초급',
+        desc:'자취방 냄비 하나로 2끼 해결하는 국물 요리',
+        ingredients:['참치캔','김치','두부','대파','양파'],
+        steps:['냄비에 참치 기름을 두르고 썬 김치와 양파를 3분간 볶아요.','물 400ml와 참치 살코기, 고춧가루 1큰술, 다진마늘을 넣고 끓여요.','국물이 우러나면 썰어둔 두부와 대파를 넣고 3분 더 끓여요.','간이 싱거우면 진간장 1큰술로 맞춰 마무리해요!']
+      },
+      {
+        id:'r9', emoji:'🥟', name:'초스피드 사골풍 만두국', time:10, level:'초초급',
+        desc:'냉동만두와 계란, 대파로 뚝딱 끓이는 뜨끈한 국물',
+        ingredients:['냉동만두','계란','대파','진간장'],
+        steps:['냄비에 물 500ml와 진간장 1.5큰술(있다면 코인육수/다시다)을 넣고 끓여요.','냉동만두 5~6알을 넣고 중불에서 4분간 끓여요.','계란 1개를 풀어 빙 둘러 붓고 송송 썬 대파와 후추를 톡톡 뿌려요.','그릇에 담아 참기름 몇 방울 떨어뜨리면 완성!']
+      },
+      {
+        id:'r10', emoji:'🧀', name:'초간단 우유 치즈 리조또', time:10, level:'초급',
+        desc:'임박한 우유 200ml를 가장 맛있게 없애는 크림 요리',
+        ingredients:['우유','햇반','슬라이스치즈','양파','버섯','버터'],
+        steps:['팬에 버터를 녹이고 잘게 썬 양파와 버섯을 2분간 볶아요.','우유 200ml와 데운 햇반을 넣고 중약불에서 저어가며 끓여요.','걸쭉해지면 슬라이스치즈 1~2장과 소금·후추를 넣어 녹여요.','꾸덕꾸덕한 크림 리조또가 되면 접시에 담아 완성!']
+      },
+      {
+        id:'r11', emoji:'🍄', name:'향긋 버섯 버터간장볶음', time:8, level:'초초급',
+        desc:'밥반찬으로도, 혼술 안주로도 5분이면 뚝딱!',
+        ingredients:['버섯','버터','진간장','대파','양파'],
+        steps:['버섯과 양파를 한입 크기로 손질해요.','팬에 버터 1조각을 녹이고 양파, 버섯 순으로 센 불에 볶아요.','진간장 1큰술(또는 굴소스)과 후추를 넣고 수분이 날아가게 볶아요.','송송 썬 대파를 올려 마무리하면 고소한 밥도둑 완성!']
+      },
+      {
+        id:'r12', emoji:'🥚', name:'치즈 쭈욱 계란말이', time:8, level:'중급',
+        desc:'임박한 계란과 치즈를 맛있게 소비하는 국민 반찬',
+        ingredients:['계란','슬라이스치즈','대파'],
+        steps:['계란 3개에 송송 썬 대파와 소금 두 꼬집을 넣어 잘 풀어요.','약불 팬에 기름을 살짝 두르고 계란물을 얇게 부어요.','반쯤 익었을 때 슬라이스치즈를 올리고 끝에서부터 돌돌 말아요.','남은 계란물을 이어 부어가며 도톰하게 완성한 뒤 한입 크기로 썰어요!']
+      },
+      {
+        id:'r13', emoji:'🌱', name:'시원한 5분 콩나물국', time:8, level:'초초급',
+        desc:'쉽게 상하는 콩나물을 가장 깔끔하게 구출하는 국',
+        ingredients:['콩나물','대파','다진마늘'],
+        steps:['콩나물을 깨끗이 씻어 물 500ml와 함께 냄비에 넣어요.','다진마늘 0.5큰술과 소금(또는 국간장/참치액) 1큰술을 넣어요.','뚜껑을 열거나 계속 닫은 상태로 5~6분간 끓여요.','어슷 썬 대파를 넣고 1분 더 끓이면 시원한 콩나물국 완성!']
+      },
+      {
+        id:'r14', emoji:'🧅', name:'달콤 짭짤 양파 계란덮밥', time:10, level:'초급',
+        desc:'양파 반 개와 계란 2개로 만드는 일본식 오야코동 감성',
+        ingredients:['양파','계란','햇반','진간장','굴소스'],
+        steps:['양파를 채 썰어 팬에 물 100ml, 진간장 1.5큰술, 굴소스 0.5큰술, 설탕 0.5큰술과 함께 끓여요.','양파가 투명하고 부드러워지면 풀어둔 계란 2개를 부어요.','뚜껑을 덮고 약불에서 1분간 반숙으로 익혀요.','따뜻한 햇반 위에 그대로 얹어내면 완성!']
+      },
+      {
+        id:'r15', emoji:'🥪', name:'길거리 치즈 계란토스트', time:10, level:'초급',
+        desc:'아침 식사 대용으로 딱! 양배추와 치즈의 완벽 조합',
+        ingredients:['식빵','계란','슬라이스치즈','버터','양배추','케첩'],
+        steps:['채 썬 양배추에 계란 2개를 섞어 버터 두른 팬에 네모나게 부쳐요.','식빵 2장을 버터에 노릇하게 구워요.','빵 위에 양배추 계란부침 → 슬라이스치즈 → 설탕·케첩을 올려요.','다른 빵으로 덮어 반으로 자르면 길거리 토스트 완성!']
+      },
+      {
+        id:'r16', emoji:'🥗', name:'상큼 닭가슴살 토마토 샐러드', time:7, level:'초초급',
+        desc:'다이어트 자취생 필수! 임박 토마토와 닭가슴살 조합',
+        ingredients:['닭가슴살','방울토마토','요거트','양배추'],
+        steps:['냉동 닭가슴살을 전자레인지에 해동해 먹기 좋게 찢어요.','방울토마토는 반으로 자르고 양배추는 얇게 채 썰어요.','그릇에 채소, 토마토, 닭가슴살을 푸짐하게 담아요.','플레인 요거트에 후추·꿀(또는 올리브유)을 살짝 섞어 드레싱으로 얹어요!']
+      },
+      {
+        id:'r17', emoji:'🍎', name:'3분 요거트 사과볼', time:3, level:'초초급',
+        desc:'불 쓸 필요 없음! 상큼한 아침 & 야식 디저트',
+        ingredients:['요거트','사과','바나나'],
+        steps:['사과와 바나나를 한입 크기로 먹기 좋게 썰어요.','그릇에 차가운 요거트를 듬뿍 담아요.','과일을 예쁘게 올리고 취향껏 시나몬이나 꿀을 톡 뿌려 완성!']
+      },
+      {
+        id:'r18', emoji:'🌶️', name:'밥도둑 매콤 두부조림', time:12, level:'초급',
+        desc:'두부 한 모로 3일 밑반찬까지 해결하는 꿀레시피',
+        ingredients:['두부','대파','양파','진간장','고추장'],
+        steps:['두부를 도톰하게 썰어 팬에 앞뒤로 노릇하게 부쳐요.','진간장 2큰술, 고추장 0.5큰술, 설탕 0.5큰술, 물 5큰술로 양념장을 만들어요.','부친 두부 위에 썬 양파, 대파와 양념장을 붓고 중약불에서 졸여요.','국물이 자작해지면 참기름을 살짝 둘러 완성!']
+      },
+      {
+        id:'r19', emoji:'🥟', name:'에어프라이어·전자레인지 만두 그라탕', time:10, level:'초급',
+        desc:'냉동만두와 방울토마토, 치즈의 놀라운 퓨전 야식',
+        ingredients:['냉동만두','방울토마토','슬라이스치즈','케첩'],
+        steps:['내열 용기에 냉동만두 5개를 깔고 케첩 2큰술과 반 자른 방울토마토를 올려요.','위에 슬라이스치즈 2장을 찢어 덮어줘요.','전자레인지 3분 30초(또는 에어프라이어 180도 10분) 돌려 치즈를 녹여요.','파슬리나 후추를 톡 뿌려 뜨거울 때 먹어요!']
+      },
+      {
+        id:'r20', emoji:'🍙', name:'초간단 참치마요 주먹밥', time:7, level:'초초급',
+        desc:'도시락·간단한 점심으로 최고인 실패 없는 조합',
+        ingredients:['참치캔','마요네즈','햇반','김치'],
+        steps:['기름을 꼭 짠 참치에 마요네즈 2큰술과 후추를 섞어요.','김치를 잘게 다져 살짝 볶거나 물기를 짜 준비해요.','따뜻한 햇반에 참치마요, 김치, 참기름을 넣고 잘 버무려요.','한입 크기로 동글동글 뭉쳐주면 완성!']
+      },
+      {
+        id:'r21', emoji:'🌭', name:'추억의 소시지 야채볶음 (소야)', time:10, level:'초급',
+        desc:'소시지, 양파, 케첩만 있으면 자취방 인기 반찬 완성',
+        ingredients:['비엔나소시지','양파','케첩','굴소스'],
+        steps:['비엔나소시지에 칼집을 내고 양파는 한입 크기로 썰어요.','팬에 기름을 두르고 양파와 소시지를 노릇하게 볶아요.','케첩 2큰술, 굴소스 0.5큰술, 올리고당(설탕) 0.5큰술을 넣고 윤기나게 볶아요.','통깨나 후추를 살짝 뿌려 완성!']
+      },
+      {
+        id:'r22', emoji:'🥞', name:'바삭바삭 초간단 김치전', time:12, level:'초급',
+        desc:'신 김치 처리 1등 공신! 비 오는 날 생각나는 맛',
+        ingredients:['김치','양파','대파','계란'],
+        steps:['신 김치와 양파, 대파를 잘게 썰어 볼에 담아요.','부침가루(또는 밀가루) 4큰술, 계란 1개, 찬물 3큰술을 넣어 되직하게 반죽해요.','팬에 식용유를 넉넉히 두르고 반죽을 얇게 펴서 앞뒤로 바삭하게 부쳐요.','노릇노릇 바삭하게 구워지면 접시에 담아 완성!']
+      }
+    ];
+
+    /* =========================================================================
+       2. 영구 저장소 엔진 (IndexedDB + localStorage 자동 폴백)
+       ========================================================================= */
+    const DB_NAME = 'FreshRoomDB_v1';
+    const STORE_NAME = 'kv';
+    let idbInstance = null;
+    let usingIndexedDB = false;
+
+    function initStorageEngine() {
+      return new Promise((resolve) => {
+        if (!window.indexedDB) {
+          resolve(false);
+          return;
+        }
+        try {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+              db.createObjectStore(STORE_NAME);
+            }
+          };
+          req.onsuccess = (e) => {
+            idbInstance = e.target.result;
+            usingIndexedDB = true;
+            resolve(true);
+          };
+          req.onerror = () => resolve(false);
+        } catch (err) {
+          resolve(false);
+        }
+      });
+    }
+
+    function dbGet(key) {
+      return new Promise((resolve) => {
+        if (usingIndexedDB && idbInstance) {
+          try {
+            const tx = idbInstance.transaction(STORE_NAME, 'readonly');
+            const req = tx.objectStore(STORE_NAME).get(key);
+            req.onsuccess = () => resolve(req.result !== undefined ? req.result : null);
+            req.onerror = () => resolve(lsGet(key));
+            return;
+          } catch (e) {}
+        }
+        resolve(lsGet(key));
+      });
+    }
+
+    function dbSet(key, val) {
+      return new Promise((resolve) => {
+        if (usingIndexedDB && idbInstance) {
+          try {
+            const tx = idbInstance.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).put(val, key);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => { lsSet(key, val); resolve(true); };
+            return;
+          } catch (e) {}
+        }
+        lsSet(key, val);
+        resolve(true);
+      });
+    }
+
+    function lsGet(key) {
+      try {
+        const raw = localStorage.getItem('freshroom_' + key);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) { return null; }
+    }
+
+    function lsSet(key, val) {
+      try {
+        localStorage.setItem('freshroom_' + key, JSON.stringify(val));
+      } catch (e) {
+        showSnackbar('저장 공간이 부족해요. 일부 사진을 정리해 주세요.');
+      }
+    }
+
+    /* =========================================================================
+       3. 전역 앱 상태
+       ========================================================================= */
+    const state = {
+      items: [],
+      shopping: [],
+      history: [],
+      settings: {
+        alertThreshold: 3,
+        pushEnabled: false,
+        soundEnabled: true,
+        darkMode: false,
+        viewMode: 'LIST', // LIST | GRID
+        dismissedAlertDate: null,
+        isDemoMode: false
+      },
+      // UI 상태
+      activeTab: 'fridge',
+      storageFilter: 'ALL',
+      kpiFilter: 'ALL', // ALL | URGENT | EXPIRED | OPENED
+      recipeFilter: 'URGENT_FIRST',
+      presetCat: 'ALL',
+      dateMode: 'DIRECT',
+      calYear: new Date().getFullYear(),
+      calMonth: new Date().getMonth(),
+      calSelectedDate: null,
+      formPhoto: null,
+      formEmoji: '🥗',
+      lightboxItemId: null,
+      lastUndoSnapshot: null
+    };
+
+    /* =========================================================================
+       4. 날짜 및 포맷 유틸리티
+       ========================================================================= */
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function addDays(baseStr, days) {
+      const [y, m, d] = baseStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + Number(days));
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+
+    function calcDday(expiryStr) {
+      if (!expiryStr) return 0;
+      const [ty, tm, td] = getTodayStr().split('-').map(Number);
+      const [ey, em, ed] = expiryStr.split('-').map(Number);
+      const tMs = new Date(ty, tm - 1, td).getTime();
+      const eMs = new Date(ey, em - 1, ed).getTime();
+      return Math.round((eMs - tMs) / 86400000);
+    }
+
+    function formatKoreanDate(str) {
+      if (!str) return '';
+      const [, m, d] = str.split('-').map(Number);
+      return `${m}월 ${d}일`;
+    }
+
+    function formatFullKoreanDate(str) {
+      const [y, m, d] = str.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const w = ['일','월','화','수','목','금','토'][dt.getDay()];
+      return `${y}년 ${m}월 ${d}일 (${w})`;
+    }
+
+    function formatKRW(num) {
+      return (Number(num) || 0).toLocaleString('ko-KR') + '원';
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function getDdayStyle(dday) {
+      const th = state.settings.alertThreshold || 3;
+      if (dday < 0) {
+        return {
+          text: `D+${Math.abs(dday)} 만료`,
+          short: `D+${Math.abs(dday)}`,
+          pill: 'bg-rose-600 text-white shadow-sm shadow-rose-500/30 animate-pulseSoft',
+          bar: 'bg-rose-500',
+          border: 'border-rose-300/90 dark:border-rose-800/80',
+          level: 'EXPIRED'
+        };
+      }
+      if (dday === 0) {
+        return {
+          text: 'D-Day 오늘',
+          short: 'D-Day',
+          pill: 'bg-gradient-to-r from-rose-500 to-orange-500 text-white shadow-sm animate-pulseSoft',
+          bar: 'bg-rose-500',
+          border: 'border-orange-300/90 dark:border-orange-800/80',
+          level: 'URGENT'
+        };
+      }
+      if (dday <= th) {
+        return {
+          text: `D-${dday} 임박`,
+          short: `D-${dday}`,
+          pill: 'bg-orange-500 text-white shadow-sm shadow-orange-500/25 animate-pulseSoft',
+          bar: 'bg-orange-500',
+          border: 'border-orange-200 dark:border-orange-900/70',
+          level: 'URGENT'
+        };
+      }
+      if (dday <= th + 4) {
+        return {
+          text: `D-${dday}`,
+          short: `D-${dday}`,
+          pill: 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60',
+          bar: 'bg-amber-400',
+          border: 'border-slate-200/80 dark:border-slate-800',
+          level: 'SOON'
+        };
+      }
+      return {
+        text: `D-${dday}`,
+        short: `D-${dday}`,
+        pill: 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60',
+        bar: 'bg-emerald-500',
+        border: 'border-slate-200/80 dark:border-slate-800',
+        level: 'SAFE'
+      };
+    }
+
+    function calcFreshnessPercent(item) {
+      const dday = calcDday(item.expiry);
+      if (dday <= 0) return 4;
+      const startStr = item.createdDate || addDays(getTodayStr(), -3);
+      const [sy, sm, sd] = startStr.split('-').map(Number);
+      const [ey, em, ed] = item.expiry.split('-').map(Number);
+      const totalSpan = Math.max(1, Math.round((new Date(ey, em - 1, ed) - new Date(sy, sm - 1, sd)) / 86400000));
+      const pct = Math.round((dday / Math.max(totalSpan, dday)) * 100);
+      return Math.max(8, Math.min(100, pct));
+    }
+
+    /* =========================================================================
+       5. 오디오(Web Audio API 차임벨) & 푸시 알람 엔진
+       ========================================================================= */
+    function playChime(type = 'alert') {
+      if (!state.settings.soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+
+        const notes = type === 'success'
+          ? [523.25, 659.25, 783.99] // C5-E5-G5 상쾌한 완료음
+          : [587.33, 880.00];        // D5-A5 부드러운 알람 차임
+
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.11);
+          gain.gain.exponentialRampToValueAtTime(0.12, now + idx * 0.11 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.11 + 0.32);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.11);
+          osc.stop(now + idx * 0.11 + 0.35);
+        });
+      } catch (e) {}
+    }
+
+    let pushBannerTimer = null;
+    function showInAppPush(title, body) {
+      const box = document.getElementById('inAppPush');
+      document.getElementById('inAppPushTitle').textContent = title;
+      document.getElementById('inAppPushBody').textContent = body;
+      box.classList.remove('-translate-y-28', 'opacity-0');
+      box.classList.add('translate-y-0', 'opacity-100');
+      if (pushBannerTimer) clearTimeout(pushBannerTimer);
+      pushBannerTimer = setTimeout(() => {
+        box.classList.add('-translate-y-28', 'opacity-0');
+        box.classList.remove('translate-y-0', 'opacity-100');
+      }, 4000);
+    }
+
+    function fireBrowserNotification(title, body) {
+      playChime('alert');
+      showInAppPush(title, body);
+      if ('Notification' in window && Notification.permission === 'granted' && state.settings.pushEnabled) {
+        try {
+          new Notification(title, { body, tag: 'freshroom-expiry-alert' });
+        } catch (e) {}
+      }
+    }
+
+    function getUrgentAndExpiredItems() {
+      const th = state.settings.alertThreshold || 3;
+      return state.items
+        .filter(item => calcDday(item.expiry) <= th)
+        .sort((a, b) => a.expiry.localeCompare(b.expiry));
+    }
+
+    /* =========================================================================
+       6. 이미지 리사이징 & 압축 (Offscreen Canvas 480px JPEG 0.72)
+       ========================================================================= */
+    function compressImageFile(file, maxDim = 480, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        if (!file || !file.type.startsWith('image/')) {
+          reject(new Error('이미지 파일이 아닙니다.'));
+          return;
+        }
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('파일 읽기 실패'));
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('이미지 디코딩 실패'));
+          img.onload = () => {
+            try {
+              let w = img.width;
+              let h = img.height;
+              if (w > maxDim || h > maxDim) {
+                if (w >= h) {
+                  h = Math.round((h * maxDim) / w);
+                  w = maxDim;
+                } else {
+                  w = Math.round((w * maxDim) / h);
+                  h = maxDim;
+                }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+              const dataUrl = canvas.toDataURL('image/jpeg', quality);
+              resolve(dataUrl);
+            } catch (err) {
+              reject(err);
+            }
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    /* =========================================================================
+       7. 초기 샘플 데이터 & 영구 저장
+       ========================================================================= */
+    function buildInitialDemoItems() {
+      const today = getTodayStr();
+      return [
+        {
+          id: 'demo_milk', name: '서울우유 1L', emoji: '🥛', photo: null,
+          category: '유제품/달걀', storage: 'FRIDGE',
+          expiry: addDays(today, 1), createdDate: addDays(today, -6),
+          opened: true, openedDate: addDays(today, -2),
+          qty: 1, unit: '팩', remaining: 50, price: 2980, memo: '냉장고 문쪽 · 내일까지 꼭 마시기',
+          createdAt: Date.now() - 70000
+        },
+        {
+          id: 'demo_tofu', name: '국산 부침두부 1모', emoji: '🧊', photo: null,
+          category: '두부/반찬', storage: 'FRIDGE',
+          expiry: addDays(today, 2), createdDate: addDays(today, -4),
+          opened: false, openedDate: null,
+          qty: 1, unit: '모', remaining: 100, price: 2100, memo: '두부김치 해먹기 좋음',
+          createdAt: Date.now() - 60000
+        },
+        {
+          id: 'demo_greenonion', name: '대파 1단', emoji: '🧅', photo: null,
+          category: '채소/과일', storage: 'FRIDGE',
+          expiry: addDays(today, 3), createdDate: addDays(today, -5),
+          opened: true, openedDate: addDays(today, -3),
+          qty: 1, unit: '단', remaining: 75, price: 2500, memo: '송송 썰어 밀폐용기 보관',
+          createdAt: Date.now() - 50000
+        },
+        {
+          id: 'demo_tomato', name: '방울토마토 500g', emoji: '🍅', photo: null,
+          category: '채소/과일', storage: 'FRIDGE',
+          expiry: addDays(today, -1), createdDate: addDays(today, -7),
+          opened: true, openedDate: addDays(today, -4),
+          qty: 1, unit: '팩', remaining: 25, price: 4900, memo: '상태 확인 후 토달볶 추천',
+          createdAt: Date.now() - 40000
+        },
+        {
+          id: 'demo_egg', name: '무항생제 계란 15구', emoji: '🥚', photo: null,
+          category: '유제품/달걀', storage: 'FRIDGE',
+          expiry: addDays(today, 11), createdDate: addDays(today, -3),
+          opened: true, openedDate: addDays(today, -2),
+          qty: 10, unit: '구', remaining: 75, price: 5900, memo: '10알 남음',
+          createdAt: Date.now() - 30000
+        },
+        {
+          id: 'demo_mandu', name: '비비고 왕교자 만두', emoji: '🥟', photo: null,
+          category: '냉동/간편식', storage: 'FREEZER',
+          expiry: addDays(today, 45), createdDate: addDays(today, -10),
+          opened: true, openedDate: addDays(today, -5),
+          qty: 1, unit: '봉', remaining: 50, price: 8900, memo: '냉동실 상단 칸',
+          createdAt: Date.now() - 20000
+        },
+        {
+          id: 'demo_rice', name: '햇반 210g x 6', emoji: '🍚', photo: null,
+          category: '빵/곡물', storage: 'PANTRY',
+          expiry: addDays(today, 90), createdDate: addDays(today, -15),
+          opened: false, openedDate: null,
+          qty: 6, unit: '개', remaining: 100, price: 7800, memo: '싱크대 상부장 보관',
+          createdAt: Date.now() - 10000
+        }
+      ];
+    }
+
+    function buildInitialDemoHistory() {
+      const today = getTodayStr();
+      return [
+        { id: 'h1', action: 'CONSUMED', name: '훈제 닭가슴살 2팩', emoji: '🍗', price: 4800, storage: 'FREEZER', date: addDays(today, -1), timestamp: Date.now() - 86400000 },
+        { id: 'h2', action: 'CONSUMED', name: '슬라이스 체다치즈', emoji: '🧀', price: 4200, storage: 'FRIDGE', date: addDays(today, -2), timestamp: Date.now() - 172800000 },
+        { id: 'h3', action: 'WASTED',   name: '남은 콩나물 반봉', emoji: '🌱', price: 1500, storage: 'FRIDGE', date: addDays(today, -4), timestamp: Date.now() - 345600000 }
+      ];
+    }
+
+    function buildInitialDemoShopping() {
+      return [
+        { id: 'sh1', name: '김치 500g', emoji: '🥬', category: '두부/반찬', storage: 'FRIDGE', defaultDays: 30, price: 6500, checked: false, qty: '1통', createdAt: Date.now() - 5000 },
+        { id: 'sh2', name: '식빵', emoji: '🍞', category: '빵/곡물', storage: 'FREEZER', defaultDays: 30, price: 3200, checked: false, qty: '1봉', createdAt: Date.now() - 4000 }
+      ];
+    }
+
+    async function persistAll() {
+      await Promise.all([
+        dbSet('items', state.items),
+        dbSet('shopping', state.shopping),
+        dbSet('history', state.history),
+        dbSet('settings', state.settings),
+        dbSet('meta', { initialized: true, updatedAt: Date.now() })
+      ]);
+    }
+
+    async function loadAllData() {
+      await initStorageEngine();
+      document.getElementById('storageEngineLabel').textContent = usingIndexedDB ? 'IndexedDB (사진 최적화)' : 'LocalStorage';
+
+      const [items, shopping, history, settings, meta] = await Promise.all([
+        dbGet('items'), dbGet('shopping'), dbGet('history'), dbGet('settings'), dbGet('meta')
+      ]);
+
+      if (!meta || !meta.initialized) {
+        state.items = buildInitialDemoItems();
+        state.shopping = buildInitialDemoShopping();
+        state.history = buildInitialDemoHistory();
+        state.settings.isDemoMode = true;
+        await persistAll();
+      } else {
+        state.items = Array.isArray(items) ? items : [];
+        state.shopping = Array.isArray(shopping) ? shopping : [];
+        state.history = Array.isArray(history) ? history : [];
+        if (settings) state.settings = { ...state.settings, ...settings };
+      }
+
+      applyTheme();
+      state.calSelectedDate = getTodayStr();
+    }
+
+    /* =========================================================================
+       8. 테마 & 탭 네비게이션
+       ========================================================================= */
+    function applyTheme() {
+      const root = document.documentElement;
+      const isDark = !!state.settings.darkMode;
+      root.classList.toggle('dark', isDark);
+      document.getElementById('darkToggleBtn').textContent = isDark ? '☀️' : '🌙';
+
+      const toggleEl = document.getElementById('darkSettingToggle');
+      if (toggleEl) {
+        toggleEl.className = `w-12 h-7 rounded-full p-1 transition flex items-center ${isDark ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'}`;
+        toggleEl.firstElementChild.style.transform = isDark ? 'translateX(20px)' : 'translateX(0px)';
+      }
+    }
+
+    function toggleDarkMode() {
+      state.settings.darkMode = !state.settings.darkMode;
+      applyTheme();
+      persistAll();
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById('view-' + tab);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === tab;
+        btn.classList.toggle('text-emerald-600', active);
+        btn.classList.toggle('dark:text-emerald-400', active);
+        btn.classList.toggle('text-slate-400', !active);
+        btn.classList.toggle('dark:text-slate-500', !active);
+      });
+
+      // FAB는 냉장고·캘린더 탭에서만 노출
+      const fab = document.getElementById('fabAddBtn');
+      if (tab === 'fridge' || tab === 'calendar') fab.classList.remove('hidden');
+      else fab.classList.add('hidden');
+
+      renderActiveTab();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderAllBadges() {
+      const urgentItems = getUrgentAndExpiredItems();
+      const bellBadge = document.getElementById('bellBadge');
+      if (urgentItems.length > 0) {
+        bellBadge.textContent = urgentItems.length > 99 ? '99+' : urgentItems.length;
+        bellBadge.classList.remove('hidden');
+      } else {
+        bellBadge.classList.add('hidden');
+      }
+
+      // 장보기 미체크 배지
+      const uncheckedShop = state.shopping.filter(s => !s.checked).length;
+      const shopBadge = document.getElementById('navShopBadge');
+      if (uncheckedShop > 0) {
+        shopBadge.textContent = uncheckedShop;
+        shopBadge.classList.remove('hidden');
+      } else {
+        shopBadge.classList.add('hidden');
+      }
+
+      // 냉털 레시피 임박 도트
+      const recipeDot = document.getElementById('navRecipeDot');
+      if (urgentItems.length > 0) recipeDot.classList.remove('hidden');
+      else recipeDot.classList.add('hidden');
+    }
+
+    function renderActiveTab() {
+      renderAllBadges();
+      if (state.activeTab === 'fridge') renderFridge();
+      else if (state.activeTab === 'calendar') renderCalendar();
+      else if (state.activeTab === 'recipes') renderRecipes();
+      else if (state.activeTab === 'shopping') renderShopping();
+      else if (state.activeTab === 'report') renderReport();
+    }
+
+    /* =========================================================================
+       9. TAB 1: 냉장고 (홈) 렌더링 & 인터랙션
+       ========================================================================= */
+    function renderFridge() {
+      const th = state.settings.alertThreshold || 3;
+      const demoBanner = document.getElementById('demoBanner');
+      if (state.settings.isDemoMode && state.items.length > 0) {
+        demoBanner.classList.remove('hidden');
+        demoBanner.classList.add('flex');
+      } else {
+        demoBanner.classList.add('hidden');
+        demoBanner.classList.remove('flex');
+      }
+
+      // KPI 통계 계산
+      let cAll = state.items.length;
+      let cUrgent = 0, cExpired = 0, cOpened = 0;
+      const zoneCnt = { ALL: cAll, FRIDGE: 0, FREEZER: 0, PANTRY: 0, SAUCE: 0 };
+
+      state.items.forEach(item => {
+        const d = calcDday(item.expiry);
+        if (d < 0) cExpired++;
+        else if (d <= th) cUrgent++;
+        if (item.opened) cOpened++;
+        if (zoneCnt[item.storage] !== undefined) zoneCnt[item.storage]++;
+      });
+
+      document.getElementById('kpiAll').textContent = cAll;
+      document.getElementById('kpiUrgent').textContent = cUrgent;
+      document.getElementById('kpiExpired').textContent = cExpired;
+      document.getElementById('kpiOpened').textContent = cOpened;
+
+      // 상단 긴급 구출 배너
+      const uBanner = document.getElementById('urgentBanner');
+      if (cExpired + cUrgent > 0) {
+        uBanner.classList.remove('hidden');
+        const parts = [];
+        if (cExpired > 0) parts.push(`만료 ${cExpired}개`);
+        if (cUrgent > 0) parts.push(`D-${th} 임박 ${cUrgent}개`);
+        document.getElementById('urgentBannerTitle').textContent = `${parts.join(' · ')} 구출 필요!`;
+        const firstNames = getUrgentAndExpiredItems().slice(0, 3).map(i => i.name).join(', ');
+        document.getElementById('urgentBannerDesc').textContent = `${firstNames} — 터치해서 바로 처리하세요`;
+      } else {
+        uBanner.classList.add('hidden');
+      }
+
+      // 보관 구역 탭 카운트 및 스타일
+      document.querySelectorAll('.storage-tab').forEach(btn => {
+        const key = btn.dataset.storage;
+        const cntSpan = btn.querySelector('.tab-cnt');
+        if (cntSpan) cntSpan.textContent = zoneCnt[key] ?? 0;
+        const active = state.storageFilter === key;
+        btn.className = active
+          ? 'storage-tab shrink-0 rounded-2xl px-3.5 py-2 text-xs font-bold bg-slate-900 dark:bg-emerald-500 text-white shadow-sm transition'
+          : 'storage-tab shrink-0 rounded-2xl px-3.5 py-2 text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 transition';
+      });
+
+      // KPI 버튼 활성 테두리
+      document.querySelectorAll('.kpi-btn').forEach(btn => {
+        const active = state.kpiFilter === btn.dataset.kpi;
+        btn.classList.toggle('border-2', active);
+        btn.classList.toggle('border-emerald-500', active);
+        btn.classList.toggle('border', !active);
+        btn.classList.toggle('border-slate-200/80', !active);
+        btn.classList.toggle('dark:border-slate-800', !active);
+      });
+
+      // 검색어 & 뷰 모드 버튼 업데이트
+      const q = document.getElementById('fridgeSearch').value.trim().toLowerCase();
+      document.getElementById('searchClearBtn').classList.toggle('hidden', !q);
+      document.getElementById('viewModeBtn').textContent = state.settings.viewMode === 'GRID' ? '📋' : '📸';
+
+      // 필터 바 표시
+      const filterPill = document.getElementById('activeFilterPill');
+      if (state.kpiFilter !== 'ALL') {
+        const map = { URGENT: `🚨 임박(D-${th} 이내) 식재료`, EXPIRED: '💀 기한 만료 식재료', OPENED: '🔓 개봉한 식재료' };
+        document.getElementById('activeFilterLabel').textContent = map[state.kpiFilter] + '만 표시 중';
+        filterPill.classList.remove('hidden');
+        filterPill.classList.add('flex');
+      } else {
+        filterPill.classList.add('hidden');
+        filterPill.classList.remove('flex');
+      }
+
+      // 필터링
+      let list = state.items.filter(item => {
+        if (state.storageFilter !== 'ALL' && item.storage !== state.storageFilter) return false;
+        const d = calcDday(item.expiry);
+        if (state.kpiFilter === 'URGENT' && !(d >= 0 && d <= th)) return false;
+        if (state.kpiFilter === 'EXPIRED' && !(d < 0)) return false;
+        if (state.kpiFilter === 'OPENED' && !item.opened) return false;
+        if (q) {
+          const hay = `${item.name} ${item.memo || ''} ${item.category || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      // 정렬
+      const sort = document.getElementById('fridgeSort').value;
+      list.sort((a, b) => {
+        if (sort === 'EXPIRY_ASC') return a.expiry.localeCompare(b.expiry) || (b.createdAt - a.createdAt);
+        if (sort === 'CREATED_DESC') return b.createdAt - a.createdAt;
+        if (sort === 'NAME_ASC') return a.name.localeCompare(b.name, 'ko');
+        if (sort === 'REMAIN_ASC') return (a.remaining || 100) - (b.remaining || 100) || a.expiry.localeCompare(b.expiry);
+        return 0;
+      });
+
+      const container = document.getElementById('fridgeList');
+      if (list.length === 0) {
+        container.className = 'space-y-3';
+        container.innerHTML = `
+          <div class="rounded-[24px] bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center">
+            <div class="text-4xl mb-2.5">🍽️</div>
+            <p class="text-sm font-extrabold text-slate-800 dark:text-slate-100">조건에 맞는 식재료가 없어요</p>
+            <p class="text-xs text-slate-400 mt-1">우측 하단 <b>+ 추가</b> 버튼을 눌러 냉장고를 채워보세요!</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.settings.viewMode === 'GRID') {
+        renderFridgeGrid(container, list);
+      } else {
+        renderFridgeList(container, list);
+      }
+    }
+
+    function renderFridgeList(container, list) {
+      container.className = 'space-y-3';
+      container.innerHTML = list.map(item => {
+        const dday = calcDday(item.expiry);
+        const st = getDdayStyle(dday);
+        const zone = STORAGE_META[item.storage] || STORAGE_META.FRIDGE;
+        const freshPct = calcFreshnessPercent(item);
+        const canFreeze = item.storage !== 'FREEZER';
+        const rem = item.remaining ?? 100;
+
+        const thumbHtml = item.photo
+          ? `<img src="${item.photo}" alt="${escapeHtml(item.name)}" class="w-full h-full object-cover" />`
+          : `<span class="text-3xl">${escapeHtml(item.emoji || '🥗')}</span>`;
+
+        return `
+          <article class="rounded-[22px] bg-white dark:bg-slate-900 border ${st.border} p-3.5 shadow-soft dark:shadow-cardDark transition">
+            <div class="flex items-start gap-3">
+              <!-- 사진 / 이모지 썸네일 (클릭 시 라이트박스) -->
+              <button type="button" onclick="openLightbox('${item.id}')" aria-label="사진 크게 보기"
+                class="relative w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center overflow-hidden shrink-0 active:scale-95 transition border border-slate-200/70 dark:border-slate-700/70">
+                ${thumbHtml}
+                ${item.photo ? `<span class="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-md bg-black/55 text-white text-[9px] flex items-center justify-center">🔍</span>` : ''}
+              </button>
+
+              <!-- 정보 본문 -->
+              <div class="flex-1 min-w-0">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <h3 class="text-[15px] font-extrabold text-slate-900 dark:text-white truncate">${escapeHtml(item.name)}</h3>
+                      ${item.opened ? `<span class="px-1.5 py-0.5 rounded-md bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300 text-[10px] font-extrabold">🔓개봉</span>` : ''}
+                    </div>
+                    <div class="mt-1 flex items-center gap-1.5 flex-wrap text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      <span class="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-[10px]">${zone.emoji} ${zone.label}</span>
+                      <span>${item.qty || 1}${escapeHtml(item.unit || '개')} · 잔량 <b class="text-slate-700 dark:text-slate-200">${rem}%</b></span>
+                      ${item.price ? `<span>· ${formatKRW(item.price)}</span>` : ''}
+                    </div>
+                  </div>
+                  <span class="shrink-0 rounded-xl px-2.5 py-1 text-[11px] font-extrabold ${st.pill}">
+                    ${st.text}
+                  </span>
+                </div>
+
+                <!-- 신선도 프로그레스 바 & 날짜 -->
+                <div class="mt-2.5">
+                  <div class="flex items-center justify-between text-[10px] font-semibold text-slate-400 mb-1">
+                    <span>소비기한 <b class="text-slate-600 dark:text-slate-300">${formatKoreanDate(item.expiry)}</b>${item.memo ? ` · ${escapeHtml(item.memo)}` : ''}</span>
+                  </div>
+                  <div class="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                    <div class="h-full rounded-full ${st.bar} transition-all duration-500" style="width:${freshPct}%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 하단 원터치 액션 바 -->
+            <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center gap-1.5">
+              <button type="button" onclick="finishItem('${item.id}', 'CONSUMED')"
+                class="flex-1 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 active:scale-95 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold transition">
+                ✅ 다 먹음
+              </button>
+              ${canFreeze ? `
+                <button type="button" onclick="freezeItem('${item.id}')"
+                  class="flex-1 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 active:scale-95 text-indigo-700 dark:text-indigo-300 text-[11px] font-extrabold transition">
+                  🧊 냉동(+30일)
+                </button>
+              ` : ''}
+              ${!item.opened ? `
+                <button type="button" onclick="quickOpenItem('${item.id}')"
+                  class="h-9 px-2.5 rounded-xl bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 active:scale-95 text-sky-700 dark:text-sky-300 text-[11px] font-bold transition">
+                  🔓 개봉
+                </button>
+              ` : `
+                <button type="button" onclick="decreaseRemain('${item.id}')"
+                  class="h-9 px-2.5 rounded-xl bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 active:scale-95 text-sky-700 dark:text-sky-300 text-[11px] font-bold transition">
+                  📉 -25%
+                </button>
+              `}
+              <button type="button" onclick="openEditModal('${item.id}')" aria-label="수정"
+                class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 text-slate-600 dark:text-slate-300 text-xs font-bold flex items-center justify-center transition">
+                ✏️
+              </button>
+              <button type="button" onclick="finishItem('${item.id}', 'WASTED')" aria-label="버림"
+                class="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 active:scale-95 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center justify-center transition">
+                🗑️
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderFridgeGrid(container, list) {
+      container.className = 'grid grid-cols-2 gap-2.5';
+      container.innerHTML = list.map(item => {
+        const dday = calcDday(item.expiry);
+        const st = getDdayStyle(dday);
+        const zone = STORAGE_META[item.storage] || STORAGE_META.FRIDGE;
+        const visual = item.photo
+          ? `<img src="${item.photo}" alt="${escapeHtml(item.name)}" class="w-full h-full object-cover" />`
+          : `<span class="text-5xl">${escapeHtml(item.emoji || '🥗')}</span>`;
+
+        return `
+          <article class="rounded-[22px] bg-white dark:bg-slate-900 border ${st.border} overflow-hidden shadow-soft dark:shadow-cardDark flex flex-col">
+            <button type="button" onclick="openLightbox('${item.id}')" class="relative aspect-[4/3] w-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center overflow-hidden">
+              ${visual}
+              <span class="absolute top-2 right-2 rounded-xl px-2 py-0.5 text-[10px] font-extrabold ${st.pill}">${st.short}</span>
+              <span class="absolute bottom-2 left-2 rounded-lg bg-slate-900/70 text-white px-1.5 py-0.5 text-[10px] font-bold backdrop-blur">${zone.emoji} ${zone.label}</span>
+              ${item.opened ? `<span class="absolute top-2 left-2 rounded-lg bg-sky-500/90 text-white px-1.5 py-0.5 text-[9px] font-extrabold">개봉</span>` : ''}
+            </button>
+            <div class="p-3 flex-1 flex flex-col justify-between">
+              <div>
+                <h3 class="text-xs font-extrabold text-slate-900 dark:text-white truncate">${escapeHtml(item.name)}</h3>
+                <p class="text-[10px] text-slate-400 mt-0.5">${formatKoreanDate(item.expiry)} · 잔량 ${item.remaining ?? 100}%</p>
+              </div>
+              <div class="mt-2.5 flex gap-1">
+                <button type="button" onclick="finishItem('${item.id}', 'CONSUMED')" class="flex-1 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold active:scale-95">✅ 먹음</button>
+                <button type="button" onclick="openEditModal('${item.id}')" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] flex items-center justify-center">✏️</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function setStorageFilter(z) { state.storageFilter = z; renderFridge(); }
+    function toggleKpiFilter(k) {
+      state.kpiFilter = (state.kpiFilter === k && k !== 'ALL') ? 'ALL' : k;
+      renderFridge();
+    }
+    function resetAllFilters() {
+      state.storageFilter = 'ALL';
+      state.kpiFilter = 'ALL';
+      document.getElementById('fridgeSearch').value = '';
+      renderFridge();
+    }
+    function clearFridgeSearch() {
+      document.getElementById('fridgeSearch').value = '';
+      renderFridge();
+    }
+    function toggleViewMode() {
+      state.settings.viewMode = state.settings.viewMode === 'LIST' ? 'GRID' : 'LIST';
+      persistAll();
+      renderFridge();
+    }
+
+    /* =========================================================================
+       10. 식재료 원터치 액션 (먹음/버림/냉동/개봉/잔량감소 + Undo)
+       ========================================================================= */
+    function finishItem(id, action) {
+      const idx = state.items.findIndex(i => i.id === id);
+      if (idx === -1) return;
+      const item = state.items[idx];
+
+      // Undo 스냅샷 저장
+      state.lastUndoSnapshot = {
+        items: JSON.parse(JSON.stringify(state.items)),
+        history: JSON.parse(JSON.stringify(state.history))
+      };
+
+      state.items.splice(idx, 1);
+      state.history.unshift({
+        id: 'h_' + Date.now(),
+        action,
+        name: item.name,
+        emoji: item.emoji || '🥗',
+        price: Number(item.price) || 0,
+        storage: item.storage,
+        date: getTodayStr(),
+        timestamp: Date.now()
+      });
+
+      if (action === 'CONSUMED') playChime('success');
+      persistAll();
+      renderActiveTab();
+      refreshUrgentModalIfOpen();
+
+      const msg = action === 'CONSUMED'
+        ? `😋 '${item.name}' 완식! 장보기에 담을까요?`
+        : `🗑️ '${item.name}' 폐기 기록됨. 다시 살까요?`;
+
+      showSnackbar(msg, [
+        { label: '🛒 담기', primary: true, onClick: () => quickAddToShoppingFromItem(item) },
+        { label: '취소', primary: false, onClick: undoLastAction }
+      ], 4800);
+    }
+
+    function undoLastAction() {
+      if (!state.lastUndoSnapshot) return;
+      state.items = state.lastUndoSnapshot.items;
+      state.history = state.lastUndoSnapshot.history;
+      state.lastUndoSnapshot = null;
+      persistAll();
+      renderActiveTab();
+      refreshUrgentModalIfOpen();
+      showSnackbar('↩️ 방금 작업을 되돌렸어요.');
+    }
+
+    function freezeItem(id) {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      const base = item.expiry < getTodayStr() ? getTodayStr() : item.expiry;
+      item.storage = 'FREEZER';
+      item.expiry = addDays(base, 30);
+      item.memo = item.memo ? `${item.memo} · 냉동전환` : '냉동 보관 전환';
+
+      state.history.unshift({
+        id: 'h_' + Date.now(),
+        action: 'FROZEN',
+        name: item.name,
+        emoji: item.emoji || '🧊',
+        price: Number(item.price) || 0,
+        storage: 'FREEZER',
+        date: getTodayStr(),
+        timestamp: Date.now()
+      });
+
+      playChime('success');
+      persistAll();
+      renderActiveTab();
+      refreshUrgentModalIfOpen();
+      showSnackbar(`🧊 '${item.name}' 냉동실 이동 & 유통기한 +30일 연장!`);
+    }
+
+    function getRecommendedOpenedDays(item) {
+      const preset = PRESETS.find(p => item.name.includes(p.name));
+      if (preset && preset.openedDays) return preset.openedDays;
+      if (item.storage === 'FREEZER') return 30;
+      if (item.storage === 'SAUCE') return 90;
+      if (item.category === '유제품/달걀' || item.category === '육류/어류' || item.category === '두부/반찬') return 3;
+      return 5;
+    }
+
+    function quickOpenItem(id) {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      item.opened = true;
+      item.openedDate = getTodayStr();
+      persistAll();
+      renderActiveTab();
+
+      const recDays = getRecommendedOpenedDays(item);
+      const suggestedDate = addDays(getTodayStr(), recDays);
+      if (item.expiry > suggestedDate) {
+        showSnackbar(`🔓 '${item.name}' 개봉! +${recDays}일(${formatKoreanDate(suggestedDate)})로 줄일까요?`, [
+          {
+            label: `+${recDays}일 적용`, primary: true, onClick: () => {
+              item.expiry = suggestedDate;
+              persistAll();
+              renderActiveTab();
+              showSnackbar(`📅 '${item.name}' 소비기한을 ${formatKoreanDate(suggestedDate)}로 조정했어요.`);
+            }
+          }
+        ], 5000);
+      } else {
+        showSnackbar(`🔓 '${item.name}' 개봉 상태로 변경했어요.`);
+      }
+    }
+
+    function decreaseRemain(id) {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      const cur = item.remaining ?? 100;
+      if (cur <= 25) {
+        finishItem(id, 'CONSUMED');
+        return;
+      }
+      item.remaining = cur - 25;
+      persistAll();
+      renderActiveTab();
+      showSnackbar(`📉 '${item.name}' 잔량 ${item.remaining}% 남음`);
+    }
+
+    function quickAddToShoppingFromItem(item) {
+      const exists = state.shopping.some(s => !s.checked && s.name === item.name);
+      if (exists) {
+        showSnackbar(`🛒 '${item.name}'은(는) 이미 장보기 목록에 있어요.`);
+        return;
+      }
+      const preset = PRESETS.find(p => item.name.includes(p.name));
+      state.shopping.unshift({
+        id: 'sh_' + Date.now(),
+        name: item.name,
+        emoji: item.emoji || '🛒',
+        category: item.category || '음료/기타',
+        storage: item.storage || 'FRIDGE',
+        defaultDays: preset ? preset.days : 7,
+        price: Number(item.price) || (preset ? preset.price : 0),
+        checked: false,
+        qty: `${item.qty || 1}${item.unit || '개'}`,
+        createdAt: Date.now()
+      });
+      persistAll();
+      renderAllBadges();
+      if (state.activeTab === 'shopping') renderShopping();
+      showSnackbar(`🛒 '${item.name}' 장보기 목록에 담았어요!`);
+    }
+
+    /* =========================================================================
+       11. 🚨 D-3 임박 알람 모달
+       ========================================================================= */
+    function openUrgentModal(manual = false) {
+      const list = getUrgentAndExpiredItems();
+      const th = state.settings.alertThreshold || 3;
+      if (!manual && list.length === 0) return;
+
+      document.getElementById('urgentModalTitle').textContent = `유통기한 임박 알람 (D-${th} 이내)`;
+      document.getElementById('urgentModalSub').textContent = list.length > 0
+        ? `총 ${list.length}개의 식재료가 구출을 기다리고 있어요!`
+        : '현재 임박하거나 만료된 식재료가 없어요. 완벽해요!';
+
+      renderUrgentModalList(list);
+      document.getElementById('urgentModal').classList.remove('hidden');
+      if (manual) playChime('alert');
+    }
+
+    function renderUrgentModalList(list) {
+      const box = document.getElementById('urgentModalList');
+      if (list.length === 0) {
+        box.innerHTML = `
+          <div class="py-10 text-center">
+            <div class="text-4xl mb-2">🎉</div>
+            <p class="text-sm font-extrabold text-slate-800 dark:text-slate-100">모든 식재료가 신선해요!</p>
+            <p class="text-xs text-slate-400 mt-1">알람 기준일(D-${state.settings.alertThreshold}) 이내 음식이 없습니다.</p>
+          </div>
+        `;
+        return;
+      }
+
+      box.innerHTML = list.map(item => {
+        const dday = calcDday(item.expiry);
+        const st = getDdayStyle(dday);
+        const thumb = item.photo
+          ? `<img src="${item.photo}" alt="" class="w-full h-full object-cover" />`
+          : `<span class="text-2xl">${escapeHtml(item.emoji || '🥗')}</span>`;
+        const canFreeze = item.storage !== 'FREEZER';
+
+        return `
+          <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/80 border ${st.border} p-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-12 h-12 rounded-xl bg-white dark:bg-slate-900 flex items-center justify-center overflow-hidden shrink-0 border border-slate-200/70 dark:border-slate-700">
+                ${thumb}
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-1.5">
+                  <span class="text-xs font-extrabold text-slate-900 dark:text-white truncate">${escapeHtml(item.name)}</span>
+                  <span class="shrink-0 rounded-lg px-2 py-0.5 text-[10px] font-extrabold ${st.pill}">${st.text}</span>
+                </div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  ${formatKoreanDate(item.expiry)}까지 · ${STORAGE_META[item.storage]?.label || '냉장'}${item.opened ? ' · 개봉함' : ''}
+                </div>
+              </div>
+            </div>
+            <div class="mt-2.5 flex gap-1.5">
+              <button type="button" onclick="finishItem('${item.id}','CONSUMED')" class="flex-1 h-8 rounded-xl bg-emerald-500 text-white text-[11px] font-bold active:scale-95">✅ 오늘 먹음</button>
+              ${canFreeze ? `<button type="button" onclick="freezeItem('${item.id}')" class="flex-1 h-8 rounded-xl bg-indigo-500 text-white text-[11px] font-bold active:scale-95">🧊 냉동(+30일)</button>` : ''}
+              <button type="button" onclick="finishItem('${item.id}','WASTED')" class="px-3 h-8 rounded-xl bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 text-[11px] font-bold active:scale-95">🗑️ 버림</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function refreshUrgentModalIfOpen() {
+      const modal = document.getElementById('urgentModal');
+      if (!modal.classList.contains('hidden')) {
+        const list = getUrgentAndExpiredItems();
+        renderUrgentModalList(list);
+      }
+    }
+
+    function closeUrgentModal() {
+      document.getElementById('urgentModal').classList.add('hidden');
+    }
+
+    function dismissUrgentToday() {
+      state.settings.dismissedAlertDate = getTodayStr();
+      persistAll();
+      closeUrgentModal();
+      showSnackbar('🔕 오늘은 실행 시 임박 팝업을 다시 띄우지 않을게요.');
+    }
+
+    /* =========================================================================
+       12. 🛒 식재료 등록 / 수정 바텀시트 & 사진 업로드
+       ========================================================================= */
+    function initFormHelpers() {
+      // 이모지 픽커 생성
+      document.getElementById('emojiPickerRow').innerHTML = QUICK_EMOJIS.map(em => `
+        <button type="button" onclick="selectFormEmoji('${em}')"
+          class="w-8 h-8 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 hover:border-emerald-500 flex items-center justify-center text-base shrink-0 active:scale-90 transition">${em}</button>
+      `).join('');
+      renderPresetChips();
+    }
+
+    function setPresetCat(cat) {
+      state.presetCat = cat;
+      document.querySelectorAll('.pcat-btn').forEach(b => {
+        const active = b.dataset.pcat === cat;
+        b.className = active
+          ? 'pcat-btn px-2 py-0.5 rounded-lg bg-slate-900 dark:bg-emerald-500 text-white'
+          : 'pcat-btn px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400';
+      });
+      renderPresetChips();
+    }
+
+    function renderPresetChips() {
+      const filtered = state.presetCat === 'ALL' ? PRESETS : PRESETS.filter(p => p.pcat === state.presetCat);
+      document.getElementById('presetChipsBox').innerHTML = filtered.map(p => {
+        const idx = PRESETS.indexOf(p);
+        return `
+          <button type="button" onclick="applyPreset(${idx})"
+            class="shrink-0 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 active:scale-95 px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 transition">
+            ${p.emoji} ${p.name}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function applyPreset(idx) {
+      const p = PRESETS[idx];
+      if (!p) return;
+      document.getElementById('fName').value = p.name;
+      document.getElementById('fCategory').value = p.cat;
+      selectFormStorage(p.storage);
+      selectFormEmoji(p.emoji);
+      document.getElementById('fExpiry').value = addDays(getTodayStr(), p.days);
+      document.getElementById('fShelfDays').value = p.days;
+      document.getElementById('fUnit').value = p.unit || '개';
+      document.getElementById('fPrice').value = p.price || '';
+      updateFormDday();
+      updateOpenedSmartTip();
+      showSnackbar(`⚡ ${p.emoji} ${p.name} (${STORAGE_META[p.storage].label}, +${p.days}일) 자동 입력!`);
+    }
+
+    function openAddModal(prefillDate = null) {
+      document.getElementById('editId').value = '';
+      document.getElementById('addModalTitle').textContent = '🛒 식재료 빠르게 등록';
+      document.getElementById('fSubmitBtn').textContent = '냉장고에 넣기';
+      document.getElementById('fName').value = '';
+      document.getElementById('fCategory').value = '유제품/달걀';
+      document.getElementById('fQty').value = 1;
+      document.getElementById('fUnit').value = '개';
+      document.getElementById('fPrice').value = '';
+      document.getElementById('fMemo').value = '';
+      state.formPhoto = null;
+      selectFormEmoji('🥗');
+      updatePhotoPreviewUI();
+
+      selectFormStorage(state.storageFilter === 'ALL' ? 'FRIDGE' : state.storageFilter);
+      selectFormRemain(100);
+      setFormOpened(false);
+      setDateMode('DIRECT');
+      document.getElementById('fBuyDate').value = getTodayStr();
+      document.getElementById('fShelfDays').value = 7;
+      document.getElementById('fExpiry').value = prefillDate || addDays(getTodayStr(), 7);
+      updateFormDday();
+
+      document.getElementById('addModal').classList.remove('hidden');
+    }
+
+    function openEditModal(id) {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      document.getElementById('editId').value = item.id;
+      document.getElementById('addModalTitle').textContent = '✏️ 식재료 정보 수정';
+      document.getElementById('fSubmitBtn').textContent = '수정 내용 저장';
+      document.getElementById('fName').value = item.name;
+      document.getElementById('fCategory').value = item.category || '음료/기타';
+      document.getElementById('fQty').value = item.qty || 1;
+      document.getElementById('fUnit').value = item.unit || '개';
+      document.getElementById('fPrice').value = item.price || '';
+      document.getElementById('fMemo').value = item.memo || '';
+
+      state.formPhoto = item.photo || null;
+      selectFormEmoji(item.emoji || '🥗');
+      updatePhotoPreviewUI();
+
+      selectFormStorage(item.storage || 'FRIDGE');
+      selectFormRemain(item.remaining ?? 100);
+      setFormOpened(!!item.opened);
+      setDateMode('DIRECT');
+      document.getElementById('fBuyDate').value = item.createdDate || getTodayStr();
+      document.getElementById('fExpiry').value = item.expiry;
+      updateFormDday();
+
+      document.getElementById('addModal').classList.remove('hidden');
+    }
+
+    function closeAddModal() {
+      document.getElementById('addModal').classList.add('hidden');
+    }
+
+    async function handlePhotoUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        showSnackbar('📸 사진 용량을 최적화하는 중...');
+        const dataUrl = await compressImageFile(file, 480, 0.72);
+        state.formPhoto = dataUrl;
+        updatePhotoPreviewUI();
+        showSnackbar('✅ 사진이 깔끔하게 등록되었어요!');
+      } catch (err) {
+        showSnackbar('⚠️ 사진을 불러오지 못했어요. 다른 이미지를 선택해 주세요.');
+      }
+    }
+
+    function clearFormPhoto() {
+      state.formPhoto = null;
+      updatePhotoPreviewUI();
+    }
+
+    function selectFormEmoji(em) {
+      state.formEmoji = em;
+      document.getElementById('formEmojiDisplay').textContent = em;
+    }
+
+    function updatePhotoPreviewUI() {
+      const img = document.getElementById('formPhotoImg');
+      const em = document.getElementById('formEmojiDisplay');
+      const rmBtn = document.getElementById('removePhotoBtn');
+      if (state.formPhoto) {
+        img.src = state.formPhoto;
+        img.classList.remove('hidden');
+        em.classList.add('hidden');
+        rmBtn.classList.remove('hidden');
+      } else {
+        img.src = '';
+        img.classList.add('hidden');
+        em.classList.remove('hidden');
+        rmBtn.classList.add('hidden');
+      }
+    }
+
+    function selectFormStorage(zone) {
+      document.getElementById('fStorage').value = zone;
+      document.querySelectorAll('.fstorage-btn').forEach(btn => {
+        const active = btn.dataset.fstorage === zone;
+        btn.className = active
+          ? 'fstorage-btn h-11 rounded-2xl text-xs font-bold border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 transition'
+          : 'fstorage-btn h-11 rounded-2xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition';
+      });
+      updateOpenedSmartTip();
+    }
+
+    function selectFormRemain(val) {
+      document.getElementById('fRemaining').value = val;
+      document.getElementById('fRemainLabel').textContent = val + '%';
+      document.querySelectorAll('.frem-btn').forEach(btn => {
+        const active = Number(btn.dataset.frem) === Number(val);
+        btn.className = active
+          ? 'frem-btn py-2 rounded-xl text-xs font-bold border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+          : 'frem-btn py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+      });
+    }
+
+    function setDateMode(mode) {
+      state.dateMode = mode;
+      const isDirect = mode === 'DIRECT';
+      document.getElementById('dateModeDirectBox').classList.toggle('hidden', !isDirect);
+      document.getElementById('dateModeCalcBox').classList.toggle('hidden', isDirect);
+
+      document.getElementById('dmodeDirect').className = isDirect
+        ? 'px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition'
+        : 'px-2.5 py-1 rounded-lg text-slate-500 dark:text-slate-300 transition';
+      document.getElementById('dmodeCalc').className = !isDirect
+        ? 'px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition'
+        : 'px-2.5 py-1 rounded-lg text-slate-500 dark:text-slate-300 transition';
+
+      if (!isDirect) recalcExpiryFromBuy();
+    }
+
+    function recalcExpiryFromBuy() {
+      const buy = document.getElementById('fBuyDate').value || getTodayStr();
+      const days = Math.max(1, Number(document.getElementById('fShelfDays').value) || 7);
+      document.getElementById('fExpiry').value = addDays(buy, days);
+      updateFormDday();
+    }
+
+    function applyQuickDays(days) {
+      if (state.dateMode === 'CALC') {
+        document.getElementById('fShelfDays').value = days;
+        recalcExpiryFromBuy();
+      } else {
+        document.getElementById('fExpiry').value = addDays(getTodayStr(), days);
+        updateFormDday();
+      }
+    }
+
+    function updateFormDday() {
+      const val = document.getElementById('fExpiry').value;
+      const badge = document.getElementById('formDdayBadge');
+      if (!val) { badge.textContent = ''; return; }
+      const d = calcDday(val);
+      if (d < 0) { badge.textContent = `D+${Math.abs(d)} (이미 경과)`; badge.className = 'text-xs font-extrabold text-rose-500'; }
+      else if (d === 0) { badge.textContent = 'D-Day (오늘까지)'; badge.className = 'text-xs font-extrabold text-orange-500'; }
+      else { badge.textContent = `D-${d} (${formatKoreanDate(val)})`; badge.className = 'text-xs font-extrabold text-emerald-600 dark:text-emerald-400'; }
+    }
+
+    function setFormOpened(opened) {
+      document.getElementById('fOpened').value = opened ? 'true' : 'false';
+      document.getElementById('fOpenNo').className = !opened
+        ? 'px-3 py-1 rounded-lg bg-white dark:bg-slate-900 text-slate-800 dark:text-white shadow-sm transition'
+        : 'px-3 py-1 rounded-lg text-slate-500 dark:text-slate-300 transition';
+      document.getElementById('fOpenYes').className = opened
+        ? 'px-3 py-1 rounded-lg bg-sky-500 text-white shadow-sm transition'
+        : 'px-3 py-1 rounded-lg text-slate-500 dark:text-slate-300 transition';
+      updateOpenedSmartTip();
+    }
+
+    let currentOpenedSuggestedDays = 3;
+    function updateOpenedSmartTip() {
+      const isOpened = document.getElementById('fOpened').value === 'true';
+      const tipBox = document.getElementById('openedSmartTip');
+      if (!isOpened) { tipBox.classList.add('hidden'); return; }
+
+      const name = document.getElementById('fName').value || '';
+      const storage = document.getElementById('fStorage').value;
+      const cat = document.getElementById('fCategory').value;
+      const rec = getRecommendedOpenedDays({ name, storage, category: cat });
+      currentOpenedSuggestedDays = rec;
+      const targetDate = addDays(getTodayStr(), rec);
+      document.getElementById('openedSmartText').textContent = `💡 개봉 후 권장 소비기한: +${rec}일 (${formatKoreanDate(targetDate)})`;
+      tipBox.classList.remove('hidden');
+    }
+
+    function applyOpenedSuggestion() {
+      const targetDate = addDays(getTodayStr(), currentOpenedSuggestedDays);
+      document.getElementById('fExpiry').value = targetDate;
+      updateFormDday();
+      showSnackbar(`✨ 개봉 권장 기한(${formatKoreanDate(targetDate)})을 적용했어요!`);
+    }
+
+    function handleFoodSubmit(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editId').value;
+      const name = document.getElementById('fName').value.trim();
+      const expiry = document.getElementById('fExpiry').value;
+      if (!name || !expiry) return;
+
+      const payload = {
+        name,
+        emoji: state.formEmoji || '🥗',
+        photo: state.formPhoto || null,
+        category: document.getElementById('fCategory').value,
+        storage: document.getElementById('fStorage').value,
+        expiry,
+        opened: document.getElementById('fOpened').value === 'true',
+        qty: Math.max(1, Number(document.getElementById('fQty').value) || 1),
+        unit: document.getElementById('fUnit').value,
+        remaining: Number(document.getElementById('fRemaining').value) || 100,
+        price: Math.max(0, Number(document.getElementById('fPrice').value) || 0),
+        memo: document.getElementById('fMemo').value.trim()
+      };
+
+      if (editId) {
+        const target = state.items.find(i => i.id === editId);
+        if (target) Object.assign(target, payload);
+        showSnackbar(`✏️ '${name}' 수정 완료!`);
+      } else {
+        state.items.unshift({
+          id: 'item_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          createdDate: getTodayStr(),
+          openedDate: payload.opened ? getTodayStr() : null,
+          createdAt: Date.now(),
+          ...payload
+        });
+        playChime('success');
+        showSnackbar(`✅ '${name}' 냉장고에 등록했어요!`);
+      }
+
+      persistAll();
+      closeAddModal();
+      renderActiveTab();
+    }
+
+    /* =========================================================================
+       13. 🖼️ 사진 라이트박스 뷰어
+       ========================================================================= */
+    function openLightbox(id) {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      state.lightboxItemId = id;
+
+      const img = document.getElementById('lightboxImg');
+      const em = document.getElementById('lightboxEmoji');
+      if (item.photo) {
+        img.src = item.photo;
+        img.classList.remove('hidden');
+        em.classList.add('hidden');
+      } else {
+        img.src = '';
+        img.classList.add('hidden');
+        em.textContent = item.emoji || '🥗';
+        em.classList.remove('hidden');
+      }
+
+      const st = getDdayStyle(calcDday(item.expiry));
+      const dEl = document.getElementById('lightboxDday');
+      dEl.textContent = st.text;
+      dEl.className = `absolute top-3 left-3 rounded-xl px-3 py-1.5 text-xs font-extrabold shadow-md ${st.pill}`;
+
+      document.getElementById('lightboxName').textContent = item.name;
+      const zone = STORAGE_META[item.storage] || STORAGE_META.FRIDGE;
+      document.getElementById('lightboxMeta').textContent =
+        `${zone.emoji} ${zone.label} · ${formatKoreanDate(item.expiry)}까지 · 잔량 ${item.remaining ?? 100}%${item.memo ? ` · ${item.memo}` : ''}`;
+
+      document.getElementById('lightboxEditBtn').onclick = () => {
+        closeLightbox();
+        openEditModal(id);
+      };
+
+      document.getElementById('lightboxModal').classList.remove('hidden');
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightboxModal').classList.add('hidden');
+      state.lightboxItemId = null;
+    }
+
+    async function handleQuickLightboxPhoto(e) {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file || !state.lightboxItemId) return;
+      const item = state.items.find(i => i.id === state.lightboxItemId);
+      if (!item) return;
+      try {
+        const dataUrl = await compressImageFile(file, 480, 0.72);
+        item.photo = dataUrl;
+        persistAll();
+        openLightbox(item.id);
+        renderActiveTab();
+        showSnackbar('📸 사진이 즉시 업데이트되었어요!');
+      } catch (err) {
+        showSnackbar('⚠️ 사진 변경 중 오류가 발생했어요.');
+      }
+    }
+
+    /* =========================================================================
+       14. TAB 2: 📅 월간 유통기한 캘린더
+       ========================================================================= */
+    function changeCalMonth(delta) {
+      let m = state.calMonth + delta;
+      let y = state.calYear;
+      if (m < 0) { m = 11; y--; }
+      else if (m > 11) { m = 0; y++; }
+      state.calYear = y;
+      state.calMonth = m;
+      renderCalendar();
+    }
+
+    function jumpCalendarToday() {
+      const now = new Date();
+      state.calYear = now.getFullYear();
+      state.calMonth = now.getMonth();
+      state.calSelectedDate = getTodayStr();
+      renderCalendar();
+    }
+
+    function selectCalDate(dateStr) {
+      state.calSelectedDate = dateStr;
+      renderCalendar();
+    }
+
+    function openAddModalWithDate() {
+      openAddModal(state.calSelectedDate || getTodayStr());
+    }
+
+    function renderCalendar() {
+      const y = state.calYear;
+      const m = state.calMonth;
+      const todayStr = getTodayStr();
+      const th = state.settings.alertThreshold || 3;
+
+      document.getElementById('calMonthLabel').textContent = `${y}년 ${m + 1}월`;
+
+      // 날짜별 아이템 맵 구축
+      const byDate = {};
+      state.items.forEach(item => {
+        if (!byDate[item.expiry]) byDate[item.expiry] = [];
+        byDate[item.expiry].push(item);
+      });
+
+      const firstDay = new Date(y, m, 1).getDay();
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+
+      let cells = '';
+      for (let i = 0; i < firstDay; i++) {
+        cells += `<div class="h-12"></div>`;
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const dayItems = byDate[dateStr] || [];
+        const isToday = dateStr === todayStr;
+        const isSelected = dateStr === state.calSelectedDate;
+        const dow = (firstDay + d - 1) % 7;
+
+        const dots = dayItems.slice(0, 3).map(it => {
+          const diff = calcDday(it.expiry);
+          const col = diff <= 0 ? 'bg-rose-500' : (diff <= th ? 'bg-amber-500' : 'bg-emerald-500');
+          return `<span class="w-1.5 h-1.5 rounded-full ${col}"></span>`;
+        }).join('');
+
+        const numCol = isSelected
+          ? 'text-white'
+          : (dow === 0 ? 'text-rose-500' : (dow === 6 ? 'text-sky-500' : 'text-slate-700 dark:text-slate-200'));
+
+        const cellBg = isSelected
+          ? 'bg-emerald-500 shadow-sm shadow-emerald-500/30'
+          : (isToday ? 'bg-emerald-50 dark:bg-emerald-950/60 ring-1 ring-emerald-400' : 'hover:bg-slate-100 dark:hover:bg-slate-800');
+
+        cells += `
+          <button type="button" onclick="selectCalDate('${dateStr}')"
+            class="h-12 rounded-2xl ${cellBg} flex flex-col items-center justify-center gap-1 transition active:scale-95">
+            <span class="text-xs font-bold leading-none ${numCol}">${d}</span>
+            <div class="flex items-center gap-0.5 h-2">
+              ${dots}
+              ${dayItems.length > 3 ? `<span class="text-[8px] font-extrabold ${isSelected ? 'text-white' : 'text-slate-400'}">+</span>` : ''}
+            </div>
+          </button>
+        `;
+      }
+      document.getElementById('calGrid').innerHTML = cells;
+
+      // 선택된 날짜 상세 렌더링
+      const selDate = state.calSelectedDate || todayStr;
+      const selItems = byDate[selDate] || [];
+      document.getElementById('calSelectedDateTitle').textContent = formatFullKoreanDate(selDate);
+      document.getElementById('calSelectedDateSub').textContent = selItems.length > 0
+        ? `이 날 소비기한이 끝나는 식재료 ${selItems.length}개`
+        : '만료 예정 식재료가 없는 평화로운 날이에요';
+
+      const listBox = document.getElementById('calDateItems');
+      if (selItems.length === 0) {
+        listBox.innerHTML = `<div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 py-6 text-center text-xs text-slate-400">등록된 만료 예정 음식이 없어요 🌿</div>`;
+        return;
+      }
+
+      listBox.innerHTML = selItems.map(item => {
+        const st = getDdayStyle(calcDday(item.expiry));
+        const thumb = item.photo
+          ? `<img src="${item.photo}" alt="" class="w-full h-full object-cover" />`
+          : `<span class="text-2xl">${escapeHtml(item.emoji || '🥗')}</span>`;
+        return `
+          <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/70 p-3 flex items-center justify-between gap-2.5 border ${st.border}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-11 h-11 rounded-xl bg-white dark:bg-slate-900 flex items-center justify-center overflow-hidden shrink-0">
+                ${thumb}
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-slate-900 dark:text-white truncate">${escapeHtml(item.name)}</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">${STORAGE_META[item.storage]?.emoji || '❄️'} ${STORAGE_META[item.storage]?.label || '냉장'} · 잔량 ${item.remaining ?? 100}%</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="rounded-lg px-2 py-0.5 text-[10px] font-extrabold ${st.pill}">${st.short}</span>
+              <button type="button" onclick="finishItem('${item.id}','CONSUMED')" class="h-8 px-2.5 rounded-xl bg-emerald-500 text-white text-[11px] font-bold active:scale-95">먹음</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================================
+       15. TAB 3: 🍳 냉털 레시피 매칭 엔진
+       ========================================================================= */
+    function matchIngredientToFridge(ing) {
+      const normalized = ing.toLowerCase();
+      // 동의어 키워드 매핑
+      const aliasMap = {
+        '햇반': ['햇반','밥','즉석밥'],
+        '스팸': ['스팸','햄','런천미트'],
+        '냉동만두': ['만두','교자'],
+        '방울토마토': ['토마토'],
+        '계란': ['계란','달걀'],
+        '진간장': ['간장'],
+        '슬라이스치즈': ['치즈'],
+        '비엔나소시지': ['소시지','소세지','비엔나'],
+        '버섯': ['버섯','팽이','새송이','표고'],
+        '라면': ['라면','신라면','진라면']
+      };
+      const keywords = aliasMap[normalized] || [normalized];
+      const matchedItems = state.items.filter(item => {
+        const nm = item.name.toLowerCase();
+        return keywords.some(kw => nm.includes(kw));
+      });
+      if (matchedItems.length === 0) return null;
+      // 가장 임박한 아이템 기준
+      matchedItems.sort((a, b) => a.expiry.localeCompare(b.expiry));
+      const best = matchedItems[0];
+      return {
+        item: best,
+        dday: calcDday(best.expiry),
+        isUrgent: calcDday(best.expiry) <= (state.settings.alertThreshold || 3)
+      };
+    }
+
+    function setRecipeFilter(f) {
+      state.recipeFilter = f;
+      document.querySelectorAll('.rfilter-btn').forEach(btn => {
+        const active = btn.dataset.rfilter === f;
+        btn.className = active
+          ? 'rfilter-btn shrink-0 rounded-2xl px-3.5 py-2 text-xs font-bold bg-slate-900 dark:bg-emerald-500 text-white transition'
+          : 'rfilter-btn shrink-0 rounded-2xl px-3.5 py-2 text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 transition';
+      });
+      renderRecipes();
+    }
+
+    function computeScoredRecipes() {
+      return RECIPES.map(r => {
+        const owned = [];
+        const missing = [];
+        let urgentCount = 0;
+
+        r.ingredients.forEach(ing => {
+          const m = matchIngredientToFridge(ing);
+          if (m) {
+            owned.push({ ing, ...m });
+            if (m.isUrgent) urgentCount++;
+          } else {
+            missing.push(ing);
+          }
+        });
+
+        const matchRate = Math.round((owned.length / r.ingredients.length) * 100);
+        return { ...r, owned, missing, urgentCount, matchRate };
+      });
+    }
+
+    function renderRecipes() {
+      let scored = computeScoredRecipes();
+
+      const totalUrgentRescuable = scored.filter(r => r.urgentCount > 0).length;
+      document.getElementById('recipeHeroSub').textContent = totalUrgentRescuable > 0
+        ? `🔥 지금 임박 식재료를 구출할 수 있는 레시피가 ${totalUrgentRescuable}개 있어요!`
+        : '보유한 식재료 일치율이 높은 순서대로 추천해 드려요.';
+
+      if (state.recipeFilter === 'READY') {
+        scored = scored.filter(r => r.matchRate >= 50);
+      } else if (state.recipeFilter === 'QUICK') {
+        scored = scored.filter(r => r.time <= 10);
+      }
+
+      scored.sort((a, b) => {
+        if (state.recipeFilter === 'URGENT_FIRST') {
+          return (b.urgentCount - a.urgentCount) || (b.matchRate - a.matchRate) || (a.time - b.time);
+        }
+        return (b.matchRate - a.matchRate) || (b.urgentCount - a.urgentCount) || (a.time - b.time);
+      });
+
+      const container = document.getElementById('recipeList');
+      if (scored.length === 0) {
+        container.innerHTML = `<div class="rounded-[22px] bg-white dark:bg-slate-900 p-8 text-center text-xs text-slate-400">조건에 맞는 레시피가 없어요. '전체 22종'을 눌러보세요!</div>`;
+        return;
+      }
+
+      container.innerHTML = scored.map(r => {
+        const rateColor = r.matchRate >= 75 ? 'bg-emerald-500 text-white'
+          : (r.matchRate >= 40 ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-500');
+
+        return `
+          <button type="button" onclick="openRecipeModal('${r.id}')"
+            class="w-full text-left rounded-[22px] bg-white dark:bg-slate-900 border ${r.urgentCount > 0 ? 'border-orange-200 dark:border-orange-900/70' : 'border-slate-200/80 dark:border-slate-800'} p-4 shadow-soft dark:shadow-cardDark active:scale-[0.99] transition">
+            <div class="flex items-start gap-3">
+              <div class="w-13 h-13 w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-2xl shrink-0">
+                ${r.emoji}
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-sm font-extrabold text-slate-900 dark:text-white truncate">${r.name}</h3>
+                  <span class="shrink-0 rounded-xl px-2 py-0.5 text-[11px] font-extrabold ${rateColor}">일치 ${r.matchRate}%</span>
+                </div>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">${r.desc}</p>
+                <div class="mt-2 flex items-center gap-1.5 flex-wrap">
+                  ${r.urgentCount > 0 ? `<span class="rounded-lg bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 px-2 py-0.5 text-[10px] font-extrabold">🔥 임박 ${r.urgentCount}개 구출</span>` : ''}
+                  <span class="rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 text-[10px] font-bold">⏱️ ${r.time}분 · ${r.level}</span>
+                  <span class="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">보유 ${r.owned.length}/${r.ingredients.length}</span>
+                </div>
+              </div>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function openRecipeModal(id) {
+      const scored = computeScoredRecipes();
+      const r = scored.find(x => x.id === id);
+      if (!r) return;
+
+      document.getElementById('rmEmoji').textContent = r.emoji;
+      document.getElementById('rmTitle').textContent = r.name;
+      document.getElementById('rmMeta').textContent = `⏱️ ${r.time}분 · 난이도 ${r.level} · 재료 일치율 ${r.matchRate}%`;
+
+      const ownedHtml = r.owned.map(o => `
+        <span class="inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-bold ${o.isUrgent ? 'bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-300 ring-1 ring-orange-300' : 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300'}">
+          <span>${o.isUrgent ? '🔥' : '✅'}</span>
+          <span>${o.ing}</span>
+          ${o.isUrgent ? `<span class="text-[10px]">(${o.dday < 0 ? '만료' : o.dday === 0 ? 'D-Day' : 'D-' + o.dday})</span>` : ''}
+        </span>
+      `).join('');
+
+      const missingHtml = r.missing.map(m => `
+        <span class="inline-flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 px-2.5 py-1 text-xs font-semibold">
+          <span>⬜</span><span>${m}</span>
+        </span>
+      `).join('');
+
+      const stepsHtml = r.steps.map((s, i) => `
+        <li class="flex items-start gap-2.5 text-xs leading-relaxed text-slate-700 dark:text-slate-200">
+          <span class="w-5 h-5 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
+          <span>${s}</span>
+        </li>
+      `).join('');
+
+      document.getElementById('rmBody').innerHTML = `
+        <div>
+          <h4 class="text-xs font-extrabold text-slate-800 dark:text-slate-200 mb-2">🥬 재료 체크 (냉장고 자동 대조)</h4>
+          <div class="flex flex-wrap gap-1.5">
+            ${ownedHtml}
+            ${missingHtml}
+          </div>
+        </div>
+        <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 p-4">
+          <h4 class="text-xs font-extrabold text-slate-800 dark:text-slate-200 mb-3">👩‍🍳 초간단 조리 순서</h4>
+          <ol class="space-y-2.5">${stepsHtml}</ol>
+        </div>
+      `;
+
+      const addMissingBtn = document.getElementById('rmAddMissingBtn');
+      if (r.missing.length > 0) {
+        addMissingBtn.classList.remove('hidden');
+        addMissingBtn.textContent = `🛒 없는 재료 ${r.missing.length}개 장보기 담기`;
+        addMissingBtn.onclick = () => {
+          let added = 0;
+          r.missing.forEach(name => {
+            if (!state.shopping.some(s => !s.checked && s.name === name)) {
+              const p = PRESETS.find(pr => pr.name.includes(name) || name.includes(pr.name));
+              state.shopping.unshift({
+                id: 'sh_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                name,
+                emoji: p ? p.emoji : '🛒',
+                category: p ? p.cat : '음료/기타',
+                storage: p ? p.storage : 'FRIDGE',
+                defaultDays: p ? p.days : 7,
+                price: p ? p.price : 0,
+                checked: false,
+                qty: '1개',
+                createdAt: Date.now()
+              });
+              added++;
+            }
+          });
+          persistAll();
+          renderAllBadges();
+          closeRecipeModal();
+          showSnackbar(added > 0 ? `🛒 없는 재료 ${added}개를 장보기 목록에 담았어요!` : '이미 모두 장보기 목록에 담겨 있어요.');
+        };
+      } else {
+        addMissingBtn.classList.add('hidden');
+      }
+
+      document.getElementById('recipeModal').classList.remove('hidden');
+    }
+
+    function closeRecipeModal() {
+      document.getElementById('recipeModal').classList.add('hidden');
+    }
+
+    /* =========================================================================
+       16. TAB 4: 🛒 스마트 장보기 & 일괄 냉장고 입고
+       ========================================================================= */
+    function renderShopping() {
+      // 빠른 추천 칩
+      const quickShop = PRESETS.slice(0, 12);
+      document.getElementById('shopQuickChips').innerHTML = quickShop.map((p, idx) => `
+        <button type="button" onclick="quickAddShopPreset(${idx})"
+          class="shrink-0 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 active:scale-95 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-200 transition">
+          ＋ ${p.emoji} ${p.name}
+        </button>
+      `).join('');
+
+      const unchecked = state.shopping.filter(s => !s.checked);
+      const checked = state.shopping.filter(s => s.checked);
+
+      document.getElementById('shoppingCountBadge').textContent = `${unchecked.length}개 남음 · ${checked.length}개 담음`;
+
+      const bulkBar = document.getElementById('bulkImportBar');
+      if (checked.length > 0) {
+        bulkBar.classList.remove('hidden');
+        document.getElementById('bulkImportTitle').textContent = `장바구니에 담은 ${checked.length}개 준비 완료!`;
+      } else {
+        bulkBar.classList.add('hidden');
+      }
+
+      const box = document.getElementById('shoppingListContainer');
+      if (state.shopping.length === 0) {
+        box.innerHTML = `
+          <div class="rounded-[22px] bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 p-9 text-center">
+            <div class="text-4xl mb-2">🛍️</div>
+            <p class="text-sm font-extrabold text-slate-700 dark:text-slate-200">장보기 목록이 비어있어요</p>
+            <p class="text-xs text-slate-400 mt-1">마트에서 살 식재료를 적어두고 체크하면 냉장고로 한 번에 입고할 수 있어요!</p>
+          </div>
+        `;
+        return;
+      }
+
+      const renderRow = (s) => `
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border ${s.checked ? 'border-emerald-300/80 dark:border-emerald-800/70 bg-emerald-50/40 dark:bg-emerald-950/20' : 'border-slate-200/80 dark:border-slate-800'} px-3.5 py-3 flex items-center justify-between gap-2.5 shadow-soft dark:shadow-cardDark">
+          <button type="button" onclick="toggleShopCheck('${s.id}')" class="flex items-center gap-3 flex-1 text-left min-w-0">
+            <span class="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-extrabold shrink-0 transition ${s.checked ? 'bg-emerald-500 text-white' : 'border-2 border-slate-300 dark:border-slate-600'}">
+              ${s.checked ? '✓' : ''}
+            </span>
+            <span class="text-lg shrink-0">${escapeHtml(s.emoji || '🛒')}</span>
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold truncate ${s.checked ? 'line-through text-slate-400' : 'text-slate-900 dark:text-white'}">${escapeHtml(s.name)}</div>
+              <div class="text-[10px] text-slate-400">${STORAGE_META[s.storage]?.emoji || '❄️'} ${STORAGE_META[s.storage]?.label || '냉장'} · 기본 +${s.defaultDays || 7}일${s.price ? ` · 약 ${formatKRW(s.price)}` : ''}</div>
+            </div>
+          </button>
+          <button type="button" onclick="deleteShopItem('${s.id}')" aria-label="삭제"
+            class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 hover:text-rose-500 text-xs font-bold flex items-center justify-center shrink-0">✕</button>
+        </div>
+      `;
+
+      let html = '';
+      if (unchecked.length > 0) {
+        html += `<div class="text-[11px] font-extrabold text-slate-400 px-1">살 식재료 (${unchecked.length})</div>`;
+        html += unchecked.map(renderRow).join('');
+      }
+      if (checked.length > 0) {
+        html += `<div class="text-[11px] font-extrabold text-emerald-600 dark:text-emerald-400 px-1 pt-2">마트에서 담음 (${checked.length})</div>`;
+        html += checked.map(renderRow).join('');
+      }
+      box.innerHTML = html;
+    }
+
+    function handleAddShopping(e) {
+      e.preventDefault();
+      const input = document.getElementById('shopInput');
+      const name = input.value.trim();
+      if (!name) return;
+
+      const preset = PRESETS.find(p => name.includes(p.name) || p.name.includes(name));
+      state.shopping.unshift({
+        id: 'sh_' + Date.now(),
+        name,
+        emoji: preset ? preset.emoji : '🛒',
+        category: preset ? preset.cat : '음료/기타',
+        storage: preset ? preset.storage : 'FRIDGE',
+        defaultDays: preset ? preset.days : 7,
+        price: preset ? preset.price : 0,
+        checked: false,
+        qty: '1개',
+        createdAt: Date.now()
+      });
+      input.value = '';
+      persistAll();
+      renderShopping();
+      renderAllBadges();
+      showSnackbar(`🛒 '${name}' 장보기 목록에 추가됨!`);
+    }
+
+    function quickAddShopPreset(idx) {
+      const p = PRESETS[idx];
+      if (!p) return;
+      state.shopping.unshift({
+        id: 'sh_' + Date.now(),
+        name: p.name,
+        emoji: p.emoji,
+        category: p.cat,
+        storage: p.storage,
+        defaultDays: p.days,
+        price: p.price,
+        checked: false,
+        qty: `1${p.unit || '개'}`,
+        createdAt: Date.now()
+      });
+      persistAll();
+      renderShopping();
+      renderAllBadges();
+      showSnackbar(`🛒 ${p.emoji} ${p.name} 담기 완료!`);
+    }
+
+    function toggleShopCheck(id) {
+      const s = state.shopping.find(x => x.id === id);
+      if (!s) return;
+      s.checked = !s.checked;
+      persistAll();
+      renderShopping();
+      renderAllBadges();
+    }
+
+    function deleteShopItem(id) {
+      state.shopping = state.shopping.filter(x => x.id !== id);
+      persistAll();
+      renderShopping();
+      renderAllBadges();
+    }
+
+    function bulkTransferToFridge() {
+      const checked = state.shopping.filter(s => s.checked);
+      if (checked.length === 0) return;
+
+      const today = getTodayStr();
+      checked.forEach((s, idx) => {
+        state.items.unshift({
+          id: 'item_' + Date.now() + '_' + idx,
+          name: s.name,
+          emoji: s.emoji || '🥗',
+          photo: null,
+          category: s.category || '음료/기타',
+          storage: s.storage || 'FRIDGE',
+          expiry: addDays(today, s.defaultDays || 7),
+          createdDate: today,
+          opened: false,
+          openedDate: null,
+          qty: 1,
+          unit: '개',
+          remaining: 100,
+          price: Number(s.price) || 0,
+          memo: '장보기 일괄 입고',
+          createdAt: Date.now() + idx
+        });
+      });
+
+      state.shopping = state.shopping.filter(s => !s.checked);
+      playChime('success');
+      persistAll();
+      renderShopping();
+      renderAllBadges();
+      showSnackbar(`📦 ${checked.length}개 식재료를 냉장고에 한 번에 입고했어요!`, [
+        { label: '냉장고 보기', primary: true, onClick: () => switchTab('fridge') }
+      ]);
+    }
+
+    /* =========================================================================
+       17. TAB 5: 📊 리포트 & 설정 & 백업/복원
+       ========================================================================= */
+    function renderReport() {
+      const consumed = state.history.filter(h => h.action === 'CONSUMED');
+      const wasted = state.history.filter(h => h.action === 'WASTED');
+
+      const savedSum = consumed.reduce((acc, h) => acc + (Number(h.price) || 0), 0);
+      const wastedSum = wasted.reduce((acc, h) => acc + (Number(h.price) || 0), 0);
+      const total = consumed.length + wasted.length;
+      const rate = total > 0 ? Math.round((consumed.length / total) * 100) : 100;
+
+      // SVG 도넛 링 업데이트 (r=40 -> 둘레 251.33)
+      const circ = 251.33;
+      const offset = circ - (circ * rate) / 100;
+      document.getElementById('donutConsumed').style.strokeDashoffset = offset.toFixed(2);
+      document.getElementById('donutPercent').textContent = rate + '%';
+
+      document.getElementById('savedAmount').textContent = formatKRW(savedSum);
+      document.getElementById('consumedCount').textContent = `${consumed.length}건`;
+      document.getElementById('wastedAmount').textContent = formatKRW(wastedSum);
+      document.getElementById('wastedCount').textContent = `${wasted.length}건`;
+
+      const badge = document.getElementById('reportBadge');
+      if (rate >= 85) badge.textContent = '🏆 자취 살림왕';
+      else if (rate >= 60) badge.textContent = '🌿 알뜰 소비 중';
+      else badge.textContent = '💪 냉털 도전!';
+
+      // 보관 구역별 수량 막대
+      const totalItems = Math.max(1, state.items.length);
+      document.getElementById('zoneBreakdown').innerHTML = Object.entries(STORAGE_META).map(([key, meta]) => {
+        const cnt = state.items.filter(i => i.storage === key).length;
+        const pct = Math.round((cnt / totalItems) * 100);
+        return `
+          <div>
+            <div class="flex items-center justify-between text-[11px] font-bold mb-1">
+              <span class="text-slate-600 dark:text-slate-300">${meta.emoji} ${meta.label}</span>
+              <span class="text-slate-500 dark:text-slate-400">${cnt}개 (${pct}%)</span>
+            </div>
+            <div class="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+              <div class="h-full rounded-full ${meta.bar} transition-all duration-500" style="width:${cnt > 0 ? Math.max(6, pct) : 0}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 설정 UI 동기화
+      const th = state.settings.alertThreshold || 3;
+      document.getElementById('thresholdLabel').textContent = `D-${th}일 전부터`;
+      document.querySelectorAll('.th-btn').forEach(btn => {
+        const active = Number(btn.dataset.th) === th;
+        btn.className = active
+          ? 'th-btn rounded-xl py-2 text-xs font-extrabold border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 transition'
+          : 'th-btn rounded-xl py-2 text-xs font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition';
+      });
+
+      updateToggleUI('pushToggle', state.settings.pushEnabled);
+      updateToggleUI('soundToggle', state.settings.soundEnabled);
+      applyTheme();
+
+      const permTxt = !('Notification' in window)
+        ? '이 브라우저는 인앱 푸시 배너로 알려드려요'
+        : (Notification.permission === 'granted' ? '기기 푸시 알람 허용됨 ✅' : '버튼을 눌러 브라우저 알람 권한을 켜세요');
+      document.getElementById('pushPermStatus').textContent = permTxt;
+
+      // 활동 타임라인
+      document.getElementById('historyTotalCount').textContent = `${state.history.length}건`;
+      const hBox = document.getElementById('historyList');
+      if (state.history.length === 0) {
+        hBox.innerHTML = `<div class="py-6 text-center text-xs text-slate-400">아직 기록된 활동이 없어요.</div>`;
+      } else {
+        hBox.innerHTML = state.history.slice(0, 20).map(h => {
+          const meta = h.action === 'CONSUMED'
+            ? { label: '완식', cls: 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300' }
+            : (h.action === 'FROZEN'
+              ? { label: '냉동이동', cls: 'bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300' }
+              : { label: '폐기', cls: 'bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400' });
+          return `
+            <div class="flex items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 px-3 py-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-base">${escapeHtml(h.emoji || '🥗')}</span>
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(h.name)}</div>
+                  <div class="text-[10px] text-slate-400">${h.date}${h.price ? ` · ${formatKRW(h.price)}` : ''}</div>
+                </div>
+              </div>
+              <span class="shrink-0 rounded-lg px-2 py-0.5 text-[10px] font-extrabold ${meta.cls}">${meta.label}</span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function updateToggleUI(id, on) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.className = `w-12 h-7 rounded-full p-1 transition flex items-center ${on ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'}`;
+      el.firstElementChild.style.transform = on ? 'translateX(20px)' : 'translateX(0px)';
+    }
+
+    function setAlertThreshold(days) {
+      state.settings.alertThreshold = days;
+      persistAll();
+      renderReport();
+      renderAllBadges();
+      showSnackbar(`🔔 임박 알람 기준을 D-${days}일 이내로 변경했어요.`);
+    }
+
+    async function togglePushNotification() {
+      if (!state.settings.pushEnabled) {
+        if ('Notification' in window) {
+          try {
+            const perm = await Notification.requestPermission();
+            if (perm === 'granted') {
+              state.settings.pushEnabled = true;
+              showSnackbar('🔔 브라우저 푸시 알람이 켜졌어요!');
+            } else {
+              state.settings.pushEnabled = true;
+              showSnackbar('🔔 OS 알람이 차단되어 인앱 푸시 배너로 알려드릴게요.');
+            }
+          } catch (e) {
+            state.settings.pushEnabled = true;
+            showSnackbar('🔔 인앱 푸시 알람이 켜졌어요!');
+          }
+        } else {
+          state.settings.pushEnabled = true;
+          showSnackbar('🔔 인앱 푸시 알람이 켜졌어요!');
+        }
+      } else {
+        state.settings.pushEnabled = false;
+        showSnackbar('🔕 푸시 알람을 껐어요.');
+      }
+      persistAll();
+      renderReport();
+    }
+
+    function toggleSound() {
+      state.settings.soundEnabled = !state.settings.soundEnabled;
+      persistAll();
+      renderReport();
+      if (state.settings.soundEnabled) playChime('success');
+    }
+
+    function sendTestAlert() {
+      const urgent = getUrgentAndExpiredItems();
+      const th = state.settings.alertThreshold || 3;
+      const names = urgent.length > 0
+        ? urgent.slice(0, 3).map(i => `${i.name}(${getDdayStyle(calcDday(i.expiry)).short})`).join(', ')
+        : '테스트 식재료(서울우유 D-1, 부침두부 D-2)';
+      fireBrowserNotification(
+        `🚨 유통기한 임박 알람 (D-${th} 이내)`,
+        `${names} — 버리기 전에 오늘 먹거나 냉동실로 옮겨보세요!`
+      );
+      openUrgentModal(true);
+    }
+
+    /* =========================================================================
+       18. 백업 / 복원 / 초기화 / 샘플 관리
+       ========================================================================= */
+    function exportBackupJson() {
+      const dump = {
+        app: 'FreshRoom',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        items: state.items,
+        shopping: state.shopping,
+        history: state.history,
+        settings: state.settings
+      };
+      const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `freshroom_backup_${getTodayStr()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showSnackbar('💾 사진 포함 전체 백업 파일(.json)을 저장했어요!');
+    }
+
+    function importBackupJson(e) {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!Array.isArray(parsed.items)) throw new Error('올바른 프레시룸 백업 파일이 아닙니다.');
+          state.items = parsed.items;
+          state.shopping = Array.isArray(parsed.shopping) ? parsed.shopping : [];
+          state.history = Array.isArray(parsed.history) ? parsed.history : [];
+          if (parsed.settings) state.settings = { ...state.settings, ...parsed.settings };
+          state.settings.isDemoMode = false;
+          await persistAll();
+          applyTheme();
+          renderActiveTab();
+          showSnackbar(`📥 식재료 ${state.items.length}개 데이터를 완벽하게 복원했어요!`);
+        } catch (err) {
+          showSnackbar('⚠️ 백업 파일을 읽을 수 없어요. JSON 형식을 확인해 주세요.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function confirmClearDemo() {
+      openConfirmModal(
+        '체험 샘플을 비우고 시작할까요?',
+        '현재 들어있는 샘플 식재료와 기록을 깔끔하게 비우고 내 냉장고로 새로 시작합니다.',
+        async () => {
+          state.items = [];
+          state.shopping = [];
+          state.history = [];
+          state.settings.isDemoMode = false;
+          await persistAll();
+          renderActiveTab();
+          showSnackbar('✨ 깔끔하게 비웠어요! 내 냉장고 식재료를 등록해 보세요.');
+        }
+      );
+    }
+
+    function confirmRestoreSamples() {
+      openConfirmModal(
+        '자취 예시 데이터 채우기',
+        '서울우유, 부침두부, 대파, 방울토마토 등 7가지 자취 샘플 식재료를 추가할까요?',
+        async () => {
+          const samples = buildInitialDemoItems().map((s, i) => ({ ...s, id: 'sample_' + Date.now() + '_' + i }));
+          state.items = [...samples, ...state.items];
+          await persistAll();
+          renderActiveTab();
+          showSnackbar('🛒 자취 예시 식재료 7개를 채웠어요!');
+        }
+      );
+    }
+
+    function confirmResetAll() {
+      openConfirmModal(
+        '모든 데이터 전체 초기화',
+        '등록된 식재료, 사진, 장보기 목록, 소비 리포트 기록이 모두 삭제됩니다. 계속할까요?',
+        async () => {
+          state.items = [];
+          state.shopping = [];
+          state.history = [];
+          state.settings.isDemoMode = false;
+          state.settings.dismissedAlertDate = null;
+          await persistAll();
+          renderActiveTab();
+          showSnackbar('🧹 모든 데이터를 초기화했어요.');
+        }
+      );
+    }
+
+    /* =========================================================================
+       19. 공통 UI 모달 & 스낵바
+       ========================================================================= */
+    function openConfirmModal(title, desc, onOk) {
+      document.getElementById('cmTitle').textContent = title;
+      document.getElementById('cmDesc').textContent = desc;
+      document.getElementById('cmOkBtn').onclick = () => {
+        closeConfirmModal();
+        onOk();
+      };
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+    }
+
+    function openPwaModal() {
+      document.getElementById('pwaModal').classList.remove('hidden');
+    }
+
+    function closePwaModal() {
+      document.getElementById('pwaModal').classList.add('hidden');
+    }
+
+    let snackbarTimer = null;
+    function showSnackbar(msg, actions = [], duration = 2600) {
+      const bar = document.getElementById('snackbar');
+      document.getElementById('snackbarMsg').textContent = msg;
+      const actBox = document.getElementById('snackbarActions');
+      actBox.innerHTML = '';
+
+      actions.forEach(a => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = a.label;
+        btn.className = a.primary
+          ? 'rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-[11px] font-extrabold px-2.5 py-1.5 transition'
+          : 'rounded-xl bg-white/15 hover:bg-white/25 text-slate-200 text-[11px] font-bold px-2.5 py-1.5 transition';
+        btn.onclick = () => {
+          hideSnackbar();
+          a.onClick();
+        };
+        actBox.appendChild(btn);
+      });
+
+      bar.classList.remove('opacity-0', 'translate-y-4');
+      bar.classList.add('opacity-100', 'translate-y-0');
+
+      if (snackbarTimer) clearTimeout(snackbarTimer);
+      snackbarTimer = setTimeout(hideSnackbar, duration);
+    }
+
+    function hideSnackbar() {
+      const bar = document.getElementById('snackbar');
+      bar.classList.add('opacity-0', 'translate-y-4');
+      bar.classList.remove('opacity-100', 'translate-y-0');
+    }
+
+    /* =========================================================================
+       20. 앱 부팅 시퀀스
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', async () => {
+      document.getElementById('headerDateSub').textContent = formatFullKoreanDate(getTodayStr());
+      initFormHelpers();
+      await loadAllData();
+      renderActiveTab();
+
+      // 실행 시 D-3 이내 임박/만료 식재료 자동 감지 및 알람 팝업 띄우기
+      const urgent = getUrgentAndExpiredItems();
+      const today = getTodayStr();
+      if (urgent.length > 0 && state.settings.dismissedAlertDate !== today) {
+        setTimeout(() => {
+          openUrgentModal(false);
+          const first = urgent.slice(0, 2).map(i => i.name).join(', ');
+          if (state.settings.pushEnabled) {
+            fireBrowserNotification(
+              `🚨 프레시룸 임박 알람 (${urgent.length}개)`,
+              `${first} 등 유통기한 임박 식재료를 확인하세요!`
+            );
+          }
+        }, 420);
+      }
+    });
+  </script>
+</body>
+</html>
